@@ -1,88 +1,109 @@
-<!DOCTYPE html> <!-- Declara documento HTML5 -->
-<html lang="es"> <!-- Idioma español -->
+<!DOCTYPE html>
+<html lang="es">
 
-<head> <!-- Cabecera del documento -->
-    <meta charset="UTF-8"> <!-- Codificación UTF-8 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Diseño adaptable -->
-    <title>Historial de Órdenes — Gestión Local</title> <!-- Título inicial enfocado en el historial de órdenes -->
-    <link rel="stylesheet" href="estilos.css"> <!-- Vincula el archivo externo de estilos CSS -->
-</head> <!-- Fin de head -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Órdenes — Gestión Local</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
 
-<body> <!-- Cuerpo visible de la aplicación -->
-    <header class="barra-superior"> <!-- Barra superior con botón para desplegar el menú lateral -->
-        <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button> <!-- Botón que abre/cierra la barra lateral -->
-        <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1> <!-- Pantalla de título al abrir la aplicación -->
-    </header> <!-- Fin barra superior -->
+<body>
+    <!-- PANTALLA INICIAL DE ACCESO POR ROL -->
+    <div id="pantallaLogin" class="pantalla-login visible" role="dialog" aria-modal="true" aria-labelledby="tituloLogin">
+        <div class="tarjeta-login">
+            <h2 id="tituloLogin">🔐 Seleccionar Acceso</h2>
+            <p>Elige cómo deseas ingresar a la aplicación.</p>
 
-    <div id="overlayLateral" class="overlay-lateral"></div> <!-- Fondo oscuro al desplegar la barra lateral -->
-
-    <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación"> <!-- Barra lateral extensible a la izquierda -->
-        <div class="cabecera-lateral"> <!-- Cabecera del menú lateral -->
-            <h3>Navegación</h3> <!-- Título del menú lateral -->
-            <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button> <!-- Botón cerrar menú lateral -->
-        </div>
-
-        <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button> <!-- Opción 1: Historial de órdenes (activa al inicio) -->
-        <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button> <!-- Opción 2: Ir a órdenes y desplegar crear orden -->
-        <button type="button" class="btn-pestana" data-seccion="secInventario" data-titulo="📦 Inventario">📦 Ver Inventario</button> <!-- Opción 3: Ver inventario -->
-        <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button> <!-- Opción 4: Registrar domiciliario -->
-        <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button> <!-- Opción 5: Opciones de administrador -->
-    </aside> <!-- Fin barra lateral -->
-
-    <div class="contenedor"> <!-- Contenedor principal del módulo visible -->
-
-        <!-- PANTALLA INICIAL: ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
-        <section id="secOrdenes" class="seccion activa"> <!-- Activa por defecto al abrir la aplicación -->
-            <div class="encabezado-ordenes"> <!-- Encabezado con historial y botón desplegable para crear orden -->
-                <h3 style="margin:0;">Historial de Órdenes de Entrega</h3> <!-- Título del historial -->
-                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button> <!-- Botón que despliega el formulario de orden -->
+            <div class="botones-rol">
+                <button type="button" class="btn-rol-usuario" id="btnEntrarUsuario">👤 Usuario</button>
+                <button type="button" class="btn-rol-admin" id="btnEntrarAdmin">🛡️ Administrador</button>
             </div>
 
-            <!-- Panel desplegable para crear orden -->
-            <div id="panelCrearOrden" class="panel-crear-orden"> <!-- Oculto hasta presionar Crear Orden -->
-                <h3 style="margin-top:0;">Registrar Nueva Orden de Entrega</h3> <!-- Título del formulario -->
+            <div id="cajaClaveAdmin" class="caja-clave-admin">
+                <label for="inputClaveAdmin">Contraseña de Administrador:</label>
+                <input type="password" id="inputClaveAdmin" placeholder="Ingresa la contraseña...">
+                <button type="button" class="btn-accion" style="width:100%;margin-top:12px;" id="btnConfirmarClaveAdmin">Ingresar como Administrador</button>
+                <p id="mensajeErrorLogin" class="mensaje-error-login"></p>
+            </div>
+        </div>
+    </div>
 
-                <form id="formOrden"> <!-- Formulario de creación de orden -->
-                    <div class="subtitulo-bloque">1. Datos del Cliente</div> <!-- Subtítulo cliente -->
+    <header class="barra-superior">
+        <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button>
+        <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1>
+    </header>
 
-                    <label for="ordClienteNombre">Nombre del cliente:</label> <!-- Etiqueta nombre -->
-                    <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez"> <!-- Campo nombre -->
+    <div id="overlayLateral" class="overlay-lateral"></div>
 
-                    <label for="ordClienteCedula">Número de cédula del cliente:</label> <!-- Etiqueta cédula -->
-                    <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789"> <!-- Campo cédula -->
+    <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación">
+        <div class="cabecera-lateral">
+            <h3>Navegación</h3>
+            <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button>
+        </div>
 
-                    <label for="ordClienteTelefono">Número de teléfono del cliente:</label> <!-- Etiqueta teléfono -->
-                    <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144"> <!-- Campo teléfono -->
+        <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button>
+        <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button>
+        <button type="button" class="btn-pestana" data-seccion="secInventario" data-titulo="📦 Inventario">📦 Ver Inventario</button>
+        <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button>
+        <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button>
 
-                    <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta dirección -->
-                    <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo dirección -->
+        <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🔄 Cambiar de Rol</button>
+    </aside>
 
-                    <div class="subtitulo-bloque">2. Domiciliario Asignado</div> <!-- Subtítulo domiciliario -->
+    <div class="contenedor">
 
-                    <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
-                    <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
+        <!-- PANTALLA INICIAL: ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
+        <section id="secOrdenes" class="seccion activa">
+            <div class="encabezado-ordenes">
+                <h3 style="margin:0;">Historial de Órdenes de Entrega</h3>
+                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button>
+            </div>
+
+            <div id="panelCrearOrden" class="panel-crear-orden">
+                <h3 style="margin-top:0;">Registrar Nueva Orden de Entrega</h3>
+
+                <form id="formOrden">
+                    <div class="subtitulo-bloque">1. Datos del Cliente</div>
+
+                    <label for="ordClienteNombre">Nombre del cliente:</label>
+                    <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez">
+
+                    <label for="ordClienteCedula">Número de cédula del cliente:</label>
+                    <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789">
+
+                    <label for="ordClienteTelefono">Número de teléfono del cliente:</label>
+                    <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144">
+
+                    <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label>
+                    <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea>
+
+                    <div class="subtitulo-bloque">2. Domiciliario Asignado</div>
+
+                    <label for="ordDomiciliario">Asignar domiciliario registrado:</label>
+                    <select id="ordDomiciliario" required>
                         <option value="">Primero registra un domiciliario...</option>
                     </select>
 
-                    <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subtítulo productos -->
+                    <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div>
 
-                    <div class="fila-item-orden"> <!-- Fila para añadir producto a la orden -->
-                        <div class="campo-flex"> <!-- Columna producto -->
+                    <div class="fila-item-orden">
+                        <div class="campo-flex">
                             <label for="ordSelectProducto">Producto:</label>
                             <select id="ordSelectProducto">
                                 <option value="">Primero agrega productos al inventario...</option>
                             </select>
                         </div>
 
-                        <div class="campo-corto"> <!-- Columna cantidad -->
+                        <div class="campo-corto">
                             <label for="ordCantidadProducto">Cantidad:</label>
                             <input type="number" id="ordCantidadProducto" min="1" value="1">
                         </div>
 
-                        <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button> <!-- Botón agregar ítem -->
+                        <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button>
                     </div>
 
-                    <table> <!-- Tabla temporal de productos en la orden -->
+                    <table>
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -93,24 +114,24 @@
                                 <th>Quitar</th>
                             </tr>
                         </thead>
-                        <tbody id="tablaItemsOrden"></tbody> <!-- Filas de ítems -->
+                        <tbody id="tablaItemsOrden"></tbody>
                     </table>
 
-                    <div class="caja-total-orden"> <!-- Total calculado -->
+                    <div class="caja-total-orden">
                         Total de la Orden: $<span id="ordTotalCalculado">0.00</span>
                     </div>
 
-                    <button type="submit" class="btn-accion">✅ Crear Orden y Guardar</button> <!-- Botón guardar orden -->
-                    <button type="button" class="btn-cancelar" style="display:inline-block;" id="btnCerrarCrearOrden">Cerrar</button> <!-- Botón cerrar panel -->
-                </form> <!-- Fin formOrden -->
-            </div> <!-- Fin panelCrearOrden -->
+                    <button type="submit" class="btn-accion">✅ Crear Orden y Guardar</button>
+                    <button type="button" class="btn-cancelar" style="display:inline-block;" id="btnCerrarCrearOrden">Cerrar</button>
+                </form>
+            </div>
 
-            <div class="barra-busqueda"> <!-- Buscador del historial -->
+            <div class="barra-busqueda">
                 <label for="buscarOrden">Buscar orden por código, cliente, cédula, teléfono, ubicación o domiciliario:</label>
                 <input type="text" id="buscarOrden" placeholder="Ej. ORD-001, María, V-18456789, 0414, El Rosal o Luis...">
             </div>
 
-            <table> <!-- Tabla historial de órdenes -->
+            <table>
                 <thead>
                     <tr>
                         <th>N° Orden / Fecha</th>
@@ -121,16 +142,16 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody id="tablaHistorialOrdenes"></tbody> <!-- Filas historial -->
+                <tbody id="tablaHistorialOrdenes"></tbody>
             </table>
-        </section> <!-- Fin secOrdenes -->
+        </section>
 
         <!-- APARTADO: TRABAJADORES (DOMICILIARIOS) -->
-        <section id="secDomiciliarios" class="seccion"> <!-- Sección domiciliarios -->
-            <h3 id="tituloFormDom">Registrar Domiciliario</h3> <!-- Título formulario -->
+        <section id="secDomiciliarios" class="seccion">
+            <h3 id="tituloFormDom">Registrar Domiciliario</h3>
 
-            <form id="formDomiciliario"> <!-- Formulario domiciliario -->
-                <input type="hidden" id="domEditandoId" value=""> <!-- ID en edición -->
+            <form id="formDomiciliario">
+                <input type="hidden" id="domEditandoId" value="">
 
                 <div class="subtitulo-bloque">1. Identidad y Contacto</div>
 
@@ -261,10 +282,10 @@
                 </thead>
                 <tbody id="tablaDomiciliarios"></tbody>
             </table>
-        </section> <!-- Fin secDomiciliarios -->
+        </section>
 
         <!-- APARTADO: INVENTARIO Y REGISTRO DE ENTRADAS / SALIDAS -->
-        <section id="secInventario" class="seccion"> <!-- Sección inventario -->
+        <section id="secInventario" class="seccion">
             <h3>Registrar Nuevo Producto</h3>
 
             <form id="formProducto">
@@ -294,7 +315,7 @@
 
             <h3>Stock Actual de Productos</h3>
 
-            <div id="panelEditarPrecio" class="panel-editar-precio"> <!-- Panel directo en pantalla para editar precio -->
+            <div id="panelEditarPrecio" class="panel-editar-precio">
                 <strong id="tituloEditarPrecio">Editar Precio</strong>
                 <input type="hidden" id="editPrecioProdId" value="">
                 <div class="fila-edicion-precio">
@@ -360,14 +381,14 @@
                 </thead>
                 <tbody id="tablaMovimientos"></tbody>
             </table>
-        </section> <!-- Fin secInventario -->
+        </section>
 
         <!-- APARTADO: ADMINISTRADORES -->
-        <section id="secAdministradores" class="seccion"> <!-- Sección administradores -->
+        <section id="secAdministradores" class="seccion">
             <h3>🛡️ Panel de Administradores — Estado de la Base de Datos Local</h3>
             <p>Desde este apartado puedes revisar cuántos registros hay almacenados y restablecer toda la aplicación a su estado inicial.</p>
 
-            <div class="resumen-bd"> <!-- Contadores de registros -->
+            <div class="resumen-bd">
                 <div class="caja-contador">
                     <strong>🛵 Domiciliarios:</strong> <span id="adminCountDomiciliarios">0</span>
                 </div>
@@ -382,7 +403,7 @@
                 </div>
             </div>
 
-            <div class="tarjeta-admin-peligro"> <!-- Bloque para limpiar toda la base de datos con doble confirmación -->
+            <div class="tarjeta-admin-peligro">
                 <h4 style="margin-top:0;color:#a71d2a;">⚠️ Limpiar Toda la Base de Datos (Dejar Como Nueva)</h4>
                 <p style="margin-bottom:8px;">
                     Esta acción eliminará por completo todos los domiciliarios, productos, entradas/salidas e historial de órdenes guardados en este navegador.
@@ -392,13 +413,14 @@
                 </p>
                 <button type="button" class="btn-limpiar-bd" id="btnLimpiarBaseDatos">🗑️ Limpiar Toda la Base de Datos</button>
             </div>
-        </section> <!-- Fin secAdministradores -->
+        </section>
 
-    </div> <!-- Fin .contenedor -->
+    </div>
 
-    <script src="script.js"></script> <!-- Script principal -->
-    <script src="ordenes.js"></script> <!-- Script de órdenes -->
-    <script src="admin.js"></script> <!-- Script de administradores -->
-</body> <!-- Fin body -->
+    <script src="script.js"></script>
+    <script src="ordenes.js"></script>
+    <script src="admin.js"></script>
+    <script src="login.js"></script>
+</body>
 
-</html> <!-- Fin html -->
+</html>

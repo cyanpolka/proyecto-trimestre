@@ -1,11 +1,11 @@
 // ==========================================
 // 1. ESTADO INICIAL (CARGA DESDE LOCALSTORAGE)
 // ==========================================
-let domiciliarios = JSON.parse(localStorage.getItem('app_domiciliarios')) || []; // Carga domiciliarios guardados
-let productos = JSON.parse(localStorage.getItem('app_productos')) || []; // Carga productos guardados
-let movimientos = JSON.parse(localStorage.getItem('app_movimientos')) || []; // Carga movimientos guardados
+let domiciliarios = JSON.parse(localStorage.getItem('app_domiciliarios')) || [];
+let productos = JSON.parse(localStorage.getItem('app_productos')) || [];
+let movimientos = JSON.parse(localStorage.getItem('app_movimientos')) || [];
 
-productos = productos.map(function (prod, index) { // Normaliza cada producto
+productos = productos.map(function (prod, index) {
     return {
         ...prod,
         id: prod.id ? String(prod.id) : String(Date.now() + index),
@@ -19,13 +19,13 @@ productos = productos.map(function (prod, index) { // Normaliza cada producto
     };
 });
 
-function obtenerLetraCedula(tipoCedula) { // Convierte tipo de documento a letra inicial
+function obtenerLetraCedula(tipoCedula) {
     if (tipoCedula === 'Extranjero') return 'E';
     if (tipoCedula === 'Jurídico') return 'J';
     return 'V';
 }
 
-domiciliarios = domiciliarios.map(function (dom, index) { // Normaliza cada domiciliario
+domiciliarios = domiciliarios.map(function (dom, index) {
     const tipoCedula = dom.tipoCedula || 'Venezolano';
     const numeroCedula = dom.numeroCedula || dom.cedula || '-';
     const cedulaCompleta = dom.cedulaCompleta || (numeroCedula !== '-' ? `${obtenerLetraCedula(tipoCedula)}-${numeroCedula}` : '-');
@@ -56,94 +56,99 @@ domiciliarios = domiciliarios.map(function (dom, index) { // Normaliza cada domi
 // ==========================================
 // 2. BARRA LATERAL EXTENSIBLE Y NAVEGACIÓN
 // ==========================================
-const btnAbrirMenuLateral = document.getElementById('btnAbrirMenuLateral'); // Botón abrir/alternar menú lateral
-const btnCerrarMenuLateral = document.getElementById('btnCerrarMenuLateral'); // Botón cerrar menú lateral
-const barraLateral = document.getElementById('barraLateral'); // Contenedor de la barra lateral izquierda
-const overlayLateral = document.getElementById('overlayLateral'); // Fondo oscuro detrás de la barra lateral
-const tituloPantallaActual = document.getElementById('tituloPantallaActual'); // Título superior de pantalla
+const btnAbrirMenuLateral = document.getElementById('btnAbrirMenuLateral');
+const btnCerrarMenuLateral = document.getElementById('btnCerrarMenuLateral');
+const barraLateral = document.getElementById('barraLateral');
+const overlayLateral = document.getElementById('overlayLateral');
+const tituloPantallaActual = document.getElementById('tituloPantallaActual');
 
-const botonesPestana = document.querySelectorAll('.btn-pestana'); // Botones de opciones dentro del menú lateral
-const secciones = document.querySelectorAll('.seccion'); // Secciones de la aplicación
+const botonesPestana = document.querySelectorAll('.btn-pestana');
+const secciones = document.querySelectorAll('.seccion');
 
-function cambiarEstadoBarraLateral(abrir) { // Abre o cierra el cajón lateral izquierdo
-    if (!barraLateral || !overlayLateral) return; // Evita error si falta algún elemento
-    if (abrir) { // Si debe abrirse
-        barraLateral.classList.add('abierta'); // Desliza barra lateral hacia adentro
-        overlayLateral.classList.add('visible'); // Muestra fondo oscuro
-    } else { // Si debe cerrarse
-        barraLateral.classList.remove('abierta'); // Oculta barra lateral hacia la izquierda
-        overlayLateral.classList.remove('visible'); // Oculta fondo oscuro
+function cambiarEstadoBarraLateral(abrir) {
+    if (!barraLateral || !overlayLateral) return;
+    if (abrir) {
+        barraLateral.classList.add('abierta');
+        overlayLateral.classList.add('visible');
+    } else {
+        barraLateral.classList.remove('abierta');
+        overlayLateral.classList.remove('visible');
     }
 }
 
-function activarSeccion(idObjetivo, opcionesNavegacion) { // Cambia la sección activa y actualiza título/módulos
-    const opts = opcionesNavegacion || {}; // Opciones adicionales
-    botonesPestana.forEach(b => b.classList.remove('activa')); // Limpia marca activa de todos los botones
-    secciones.forEach(s => s.classList.remove('activa')); // Oculta todas las secciones
-
-    const seccionElegida = document.getElementById(idObjetivo); // Obtiene sección destino
-    if (seccionElegida) { // Si existe
-        seccionElegida.classList.add('activa'); // Muestra sección destino
+function activarSeccion(idObjetivo, opcionesNavegacion) {
+    // Impide acceder a Administradores si el rol activo no es administrador
+    if (idObjetivo === 'secAdministradores' && typeof window.esAdministrador === 'function' && !window.esAdministrador()) {
+        idObjetivo = 'secOrdenes';
     }
 
-    if (opts.botonActivo) { // Marca el botón pulsado como activo
+    const opts = opcionesNavegacion || {};
+    botonesPestana.forEach(b => b.classList.remove('activa'));
+    secciones.forEach(s => s.classList.remove('activa'));
+
+    const seccionElegida = document.getElementById(idObjetivo);
+    if (seccionElegida) {
+        seccionElegida.classList.add('activa');
+    }
+
+    if (opts.botonActivo) {
         opts.botonActivo.classList.add('activa');
-    } else { // O busca el botón correspondiente a la sección
+    } else {
         const botonCorrespondiente = document.querySelector(`.btn-pestana[data-seccion="${idObjetivo}"]`);
         if (botonCorrespondiente) botonCorrespondiente.classList.add('activa');
     }
 
-    if (opts.titulo && tituloPantallaActual) { // Actualiza título superior si se especificó
+    if (opts.titulo && tituloPantallaActual) {
         tituloPantallaActual.textContent = opts.titulo;
         document.title = `${opts.titulo} — Gestión Local`;
     }
 
-    if (idObjetivo === 'secOrdenes') { // Si se entra a Órdenes
+    if (idObjetivo === 'secOrdenes') {
         if (typeof window.refrescarModuloOrdenes === 'function') {
-            window.refrescarModuloOrdenes(); // Refresca selectores e historial
+            window.refrescarModuloOrdenes();
         }
-        if (typeof alternarPanelCrearOrden === 'function') { // Abre o cierra formulario crear orden según opción
+        if (typeof alternarPanelCrearOrden === 'function') {
             alternarPanelCrearOrden(Boolean(opts.abrirCrearOrden));
         }
     }
 
-    if (idObjetivo === 'secAdministradores' && typeof window.refrescarModuloAdmin === 'function') { // Si entra a Administradores
-        window.refrescarModuloAdmin(); // Refresca contadores de registros
+    if (idObjetivo === 'secAdministradores' && typeof window.refrescarModuloAdmin === 'function') {
+        window.refrescarModuloAdmin();
     }
 }
 
-if (btnAbrirMenuLateral) { // Al pulsar botón de menú superior
+if (btnAbrirMenuLateral) {
     btnAbrirMenuLateral.addEventListener('click', function () {
         const estaAbierta = barraLateral && barraLateral.classList.contains('abierta');
-        cambiarEstadoBarraLateral(!estaAbierta); // Alterna abrir/cerrar
+        cambiarEstadoBarraLateral(!estaAbierta);
     });
 }
 
-if (btnCerrarMenuLateral) { // Al pulsar botón cerrar en la barra lateral
+if (btnCerrarMenuLateral) {
     btnCerrarMenuLateral.addEventListener('click', function () {
-        cambiarEstadoBarraLateral(false); // Cierra barra lateral
+        cambiarEstadoBarraLateral(false);
     });
 }
 
-if (overlayLateral) { // Al pulsar fuera de la barra lateral (sobre el fondo oscuro)
+if (overlayLateral) {
     overlayLateral.addEventListener('click', function () {
-        cambiarEstadoBarraLateral(false); // Cierra barra lateral
+        cambiarEstadoBarraLateral(false);
     });
 }
 
-botonesPestana.forEach(function (boton) { // Escucha clic en cada opción de la barra lateral
+botonesPestana.forEach(function (boton) {
     boton.addEventListener('click', function () {
-        const idObjetivo = boton.getAttribute('data-seccion'); // Sección destino
-        const abrirCrear = boton.getAttribute('data-abrir-crear') === 'true'; // Indica si debe desplegar Crear Orden
-        const titulo = boton.getAttribute('data-titulo') || boton.textContent.trim(); // Título de pantalla
+        const idObjetivo = boton.getAttribute('data-seccion');
+        const abrirCrear = boton.getAttribute('data-abrir-crear') === 'true';
+        const titulo = boton.getAttribute('data-titulo') || boton.textContent.trim();
 
-        activarSeccion(idObjetivo, { // Activa la sección solicitada
+        activarSeccion(idObjetivo, {
             botonActivo: boton,
             abrirCrearOrden: abrirCrear,
             titulo: titulo
         });
 
-        cambiarEstadoBarraLateral(false); // Cierra la barra lateral tras elegir una opción
+        cambiarEstadoBarraLateral(false);
     });
 });
 
@@ -815,6 +820,7 @@ function crearCeldaDocumento(estado, imagenDataURL, tituloDoc) {
 
 function renderizarDomiciliarios() {
     tablaDomiciliarios.innerHTML = '';
+    const adminActivo = typeof window.esAdministrador === 'function' ? window.esAdministrador() : true;
 
     domiciliarios.forEach(function (dom) {
         const fila = document.createElement('tr');
@@ -889,26 +895,28 @@ function renderizarDomiciliarios() {
         btnPDF.addEventListener('click', function () {
             descargarPDFDomiciliario(dom.id);
         });
-
-        const btnEditar = document.createElement('button');
-        btnEditar.type = 'button';
-        btnEditar.className = 'btn-editar';
-        btnEditar.textContent = '✏️ Editar';
-        btnEditar.addEventListener('click', function () {
-            iniciarEdicionDomiciliario(dom.id);
-        });
-
-        const btnEliminar = document.createElement('button');
-        btnEliminar.type = 'button';
-        btnEliminar.className = 'btn-eliminar';
-        btnEliminar.textContent = '🗑️ Eliminar';
-        btnEliminar.addEventListener('click', function () {
-            eliminarDomiciliario(dom.id);
-        });
-
         tdAcciones.appendChild(btnPDF);
-        tdAcciones.appendChild(btnEditar);
-        tdAcciones.appendChild(btnEliminar);
+
+        if (adminActivo) {
+            const btnEditar = document.createElement('button');
+            btnEditar.type = 'button';
+            btnEditar.className = 'btn-editar';
+            btnEditar.textContent = '✏️ Editar';
+            btnEditar.addEventListener('click', function () {
+                iniciarEdicionDomiciliario(dom.id);
+            });
+
+            const btnEliminar = document.createElement('button');
+            btnEliminar.type = 'button';
+            btnEliminar.className = 'btn-eliminar';
+            btnEliminar.textContent = '🗑️ Eliminar';
+            btnEliminar.addEventListener('click', function () {
+                eliminarDomiciliario(dom.id);
+            });
+
+            tdAcciones.appendChild(btnEditar);
+            tdAcciones.appendChild(btnEliminar);
+        }
 
         fila.appendChild(tdIdentidad);
         fila.appendChild(tdCedula);
@@ -1097,6 +1105,8 @@ formMovimiento.addEventListener('submit', function (evento) {
 
 function renderizarInventario() {
     tablaStock.innerHTML = '';
+    const adminActivo = typeof window.esAdministrador === 'function' ? window.esAdministrador() : true;
+
     productos.forEach(function (prod) {
         const fila = document.createElement('tr');
         const tieneMalEstado = prod.notasMalEstado && prod.notasMalEstado !== 'Ninguna';
@@ -1126,14 +1136,18 @@ function renderizarInventario() {
         tdMalEstado.innerHTML = contenidoMalEstado;
 
         const tdAcciones = document.createElement('td');
-        const btnPrecio = document.createElement('button');
-        btnPrecio.type = 'button';
-        btnPrecio.className = 'btn-editar';
-        btnPrecio.textContent = '💲 Editar precio';
-        btnPrecio.addEventListener('click', function () {
-            abrirEditorPrecioProducto(prod.id);
-        });
-        tdAcciones.appendChild(btnPrecio);
+        if (adminActivo) {
+            const btnPrecio = document.createElement('button');
+            btnPrecio.type = 'button';
+            btnPrecio.className = 'btn-editar';
+            btnPrecio.textContent = '💲 Editar precio';
+            btnPrecio.addEventListener('click', function () {
+                abrirEditorPrecioProducto(prod.id);
+            });
+            tdAcciones.appendChild(btnPrecio);
+        } else {
+            tdAcciones.textContent = 'Solo lectura';
+        }
 
         fila.appendChild(tdId);
         fila.appendChild(tdNombre);
