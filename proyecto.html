@@ -1,0 +1,404 @@
+<!DOCTYPE html> <!-- Declara documento HTML5 -->
+<html lang="es"> <!-- Idioma español -->
+
+<head> <!-- Cabecera del documento -->
+    <meta charset="UTF-8"> <!-- Codificación UTF-8 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Diseño adaptable -->
+    <title>Historial de Órdenes — Gestión Local</title> <!-- Título inicial enfocado en el historial de órdenes -->
+    <link rel="stylesheet" href="estilos.css"> <!-- Vincula el archivo externo de estilos CSS -->
+</head> <!-- Fin de head -->
+
+<body> <!-- Cuerpo visible de la aplicación -->
+    <header class="barra-superior"> <!-- Barra superior con botón para desplegar el menú lateral -->
+        <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button> <!-- Botón que abre/cierra la barra lateral -->
+        <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1> <!-- Pantalla de título al abrir la aplicación -->
+    </header> <!-- Fin barra superior -->
+
+    <div id="overlayLateral" class="overlay-lateral"></div> <!-- Fondo oscuro al desplegar la barra lateral -->
+
+    <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación"> <!-- Barra lateral extensible a la izquierda -->
+        <div class="cabecera-lateral"> <!-- Cabecera del menú lateral -->
+            <h3>Navegación</h3> <!-- Título del menú lateral -->
+            <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button> <!-- Botón cerrar menú lateral -->
+        </div>
+
+        <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button> <!-- Opción 1: Historial de órdenes (activa al inicio) -->
+        <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button> <!-- Opción 2: Ir a órdenes y desplegar crear orden -->
+        <button type="button" class="btn-pestana" data-seccion="secInventario" data-titulo="📦 Inventario">📦 Ver Inventario</button> <!-- Opción 3: Ver inventario -->
+        <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button> <!-- Opción 4: Registrar domiciliario -->
+        <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button> <!-- Opción 5: Opciones de administrador -->
+    </aside> <!-- Fin barra lateral -->
+
+    <div class="contenedor"> <!-- Contenedor principal del módulo visible -->
+
+        <!-- PANTALLA INICIAL: ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
+        <section id="secOrdenes" class="seccion activa"> <!-- Activa por defecto al abrir la aplicación -->
+            <div class="encabezado-ordenes"> <!-- Encabezado con historial y botón desplegable para crear orden -->
+                <h3 style="margin:0;">Historial de Órdenes de Entrega</h3> <!-- Título del historial -->
+                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button> <!-- Botón que despliega el formulario de orden -->
+            </div>
+
+            <!-- Panel desplegable para crear orden -->
+            <div id="panelCrearOrden" class="panel-crear-orden"> <!-- Oculto hasta presionar Crear Orden -->
+                <h3 style="margin-top:0;">Registrar Nueva Orden de Entrega</h3> <!-- Título del formulario -->
+
+                <form id="formOrden"> <!-- Formulario de creación de orden -->
+                    <div class="subtitulo-bloque">1. Datos del Cliente</div> <!-- Subtítulo cliente -->
+
+                    <label for="ordClienteNombre">Nombre del cliente:</label> <!-- Etiqueta nombre -->
+                    <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez"> <!-- Campo nombre -->
+
+                    <label for="ordClienteCedula">Número de cédula del cliente:</label> <!-- Etiqueta cédula -->
+                    <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789"> <!-- Campo cédula -->
+
+                    <label for="ordClienteTelefono">Número de teléfono del cliente:</label> <!-- Etiqueta teléfono -->
+                    <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144"> <!-- Campo teléfono -->
+
+                    <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta dirección -->
+                    <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo dirección -->
+
+                    <div class="subtitulo-bloque">2. Domiciliario Asignado</div> <!-- Subtítulo domiciliario -->
+
+                    <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
+                    <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
+                        <option value="">Primero registra un domiciliario...</option>
+                    </select>
+
+                    <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subtítulo productos -->
+
+                    <div class="fila-item-orden"> <!-- Fila para añadir producto a la orden -->
+                        <div class="campo-flex"> <!-- Columna producto -->
+                            <label for="ordSelectProducto">Producto:</label>
+                            <select id="ordSelectProducto">
+                                <option value="">Primero agrega productos al inventario...</option>
+                            </select>
+                        </div>
+
+                        <div class="campo-corto"> <!-- Columna cantidad -->
+                            <label for="ordCantidadProducto">Cantidad:</label>
+                            <input type="number" id="ordCantidadProducto" min="1" value="1">
+                        </div>
+
+                        <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button> <!-- Botón agregar ítem -->
+                    </div>
+
+                    <table> <!-- Tabla temporal de productos en la orden -->
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Producto</th>
+                                <th>Precio Unit.</th>
+                                <th>Cantidad</th>
+                                <th>Subtotal</th>
+                                <th>Quitar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaItemsOrden"></tbody> <!-- Filas de ítems -->
+                    </table>
+
+                    <div class="caja-total-orden"> <!-- Total calculado -->
+                        Total de la Orden: $<span id="ordTotalCalculado">0.00</span>
+                    </div>
+
+                    <button type="submit" class="btn-accion">✅ Crear Orden y Guardar</button> <!-- Botón guardar orden -->
+                    <button type="button" class="btn-cancelar" style="display:inline-block;" id="btnCerrarCrearOrden">Cerrar</button> <!-- Botón cerrar panel -->
+                </form> <!-- Fin formOrden -->
+            </div> <!-- Fin panelCrearOrden -->
+
+            <div class="barra-busqueda"> <!-- Buscador del historial -->
+                <label for="buscarOrden">Buscar orden por código, cliente, cédula, teléfono, ubicación o domiciliario:</label>
+                <input type="text" id="buscarOrden" placeholder="Ej. ORD-001, María, V-18456789, 0414, El Rosal o Luis...">
+            </div>
+
+            <table> <!-- Tabla historial de órdenes -->
+                <thead>
+                    <tr>
+                        <th>N° Orden / Fecha</th>
+                        <th>Cliente, Teléfono y Ubicación</th>
+                        <th>Domiciliario Asignado</th>
+                        <th>Detalle de Productos</th>
+                        <th>Total</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaHistorialOrdenes"></tbody> <!-- Filas historial -->
+            </table>
+        </section> <!-- Fin secOrdenes -->
+
+        <!-- APARTADO: TRABAJADORES (DOMICILIARIOS) -->
+        <section id="secDomiciliarios" class="seccion"> <!-- Sección domiciliarios -->
+            <h3 id="tituloFormDom">Registrar Domiciliario</h3> <!-- Título formulario -->
+
+            <form id="formDomiciliario"> <!-- Formulario domiciliario -->
+                <input type="hidden" id="domEditandoId" value=""> <!-- ID en edición -->
+
+                <div class="subtitulo-bloque">1. Identidad y Contacto</div>
+
+                <label for="domNombre">Nombre completo:</label>
+                <input type="text" id="domNombre" required placeholder="Ej. Luis Mendoza">
+
+                <div class="bloque-documento">
+                    <label for="domCedula">Cédula / Documento de identidad:</label>
+
+                    <div class="fila-cedula">
+                        <select id="domTipoCedula" class="select-tipo-cedula" required aria-label="Tipo de cédula">
+                            <option value="Venezolano">Venezolano (V)</option>
+                            <option value="Extranjero">Extranjero (E)</option>
+                            <option value="Jurídico">Jurídico (J)</option>
+                        </select>
+
+                        <input type="text" id="domCedula" required placeholder="Ej. 12345678">
+                    </div>
+
+                    <label for="imgCedula">Subir imagen de la Cédula (opcional):</label>
+                    <input type="file" id="imgCedula" accept="image/*">
+                    <img id="previewCedula" class="preview-doc" alt="Vista previa cédula">
+                </div>
+
+                <label for="domEdad">Edad:</label>
+                <input type="number" id="domEdad" min="16" max="99" required placeholder="Ej. 28">
+
+                <label for="domTelefono">Teléfono de contacto:</label>
+                <input type="text" id="domTelefono" required placeholder="Ej. 0412-5550199">
+
+                <label for="domCorreo">Correo electrónico:</label>
+                <input type="email" id="domCorreo" required placeholder="Ej. luis.mendoza@correo.com">
+
+                <div class="subtitulo-bloque">2. Licencia, Vehículo y Documentación Vehicular</div>
+
+                <div class="bloque-documento">
+                    <label for="domLicencia">¿Tiene licencia de conducir o está en trámite?:</label>
+                    <select id="domLicencia" required>
+                        <option value="">Selecciona una opción...</option>
+                        <option value="Sí (Vigente)">Sí (Vigente)</option>
+                        <option value="En trámite">En trámite</option>
+                        <option value="No">No</option>
+                    </select>
+
+                    <label for="imgLicencia">Subir imagen de la Licencia de Conducir (opcional):</label>
+                    <input type="file" id="imgLicencia" accept="image/*">
+                    <img id="previewLicencia" class="preview-doc" alt="Vista previa licencia de conducir">
+                </div>
+
+                <label for="domVehiculo">Vehículo de reparto:</label>
+                <select id="domVehiculo" required>
+                    <option value="">Selecciona...</option>
+                    <option value="Moto">Moto</option>
+                    <option value="Bicicleta">Bicicleta</option>
+                    <option value="Auto">Auto</option>
+                </select>
+
+                <div class="bloque-documento">
+                    <label for="domCarnetCirculacion">¿Cuenta con carnet de circulación del vehículo?:</label>
+                    <select id="domCarnetCirculacion" required>
+                        <option value="">Selecciona una opción...</option>
+                        <option value="Sí">Sí</option>
+                        <option value="En trámite">En trámite</option>
+                        <option value="No">No</option>
+                    </select>
+
+                    <label for="imgCarnetCirculacion">Subir imagen del Carnet de Circulación (opcional):</label>
+                    <input type="file" id="imgCarnetCirculacion" accept="image/*">
+                    <img id="previewCarnetCirculacion" class="preview-doc" alt="Vista previa carnet de circulación">
+                </div>
+
+                <div class="bloque-documento">
+                    <label for="domRcv">¿Cuenta con RCV (Seguro de Responsabilidad Civil) vigente?:</label>
+                    <select id="domRcv" required>
+                        <option value="">Selecciona una opción...</option>
+                        <option value="Sí">Sí</option>
+                        <option value="Por renovar">Por renovar</option>
+                        <option value="No">No</option>
+                    </select>
+
+                    <label for="imgRcv">Subir imagen del RCV (opcional):</label>
+                    <input type="file" id="imgRcv" accept="image/*">
+                    <img id="previewRcv" class="preview-doc" alt="Vista previa RCV">
+                </div>
+
+                <div class="subtitulo-bloque">3. Salud y Certificado Médico</div>
+
+                <label for="domTieneEnfermedad">¿Tiene algún tipo de enfermedad?:</label>
+                <select id="domTieneEnfermedad" required>
+                    <option value="">Selecciona una opción...</option>
+                    <option value="No">No</option>
+                    <option value="Sí">Sí</option>
+                </select>
+
+                <label for="domDetalleEnfermedad">Si respondió "Sí", ¿qué tipo de enfermedad padece?:</label>
+                <input type="text" id="domDetalleEnfermedad" disabled placeholder="Ej. Asma, hipertensión, alergia...">
+
+                <div class="bloque-documento">
+                    <label for="domCertMedico">¿Cuenta con certificado médico vigente?:</label>
+                    <select id="domCertMedico" required>
+                        <option value="">Selecciona una opción...</option>
+                        <option value="Sí">Sí</option>
+                        <option value="En trámite">En trámite</option>
+                        <option value="No">No</option>
+                    </select>
+
+                    <label for="imgCertMedico">Subir imagen del Certificado Médico (opcional):</label>
+                    <input type="file" id="imgCertMedico" accept="image/*">
+                    <img id="previewCertMedico" class="preview-doc" alt="Vista previa certificado médico">
+                </div>
+
+                <button type="submit" class="btn-accion" id="btnGuardarDom">Guardar Domiciliario</button>
+                <button type="button" class="btn-cancelar" id="btnCancelarDom">Cancelar Edición</button>
+            </form>
+
+            <h3>Lista de Domiciliarios Registrados</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre / Edad</th>
+                        <th>Cédula (Foto)</th>
+                        <th>Contacto (Tel / Correo)</th>
+                        <th>Licencia (Foto)</th>
+                        <th>Vehículo / Carnet / RCV</th>
+                        <th>Salud y Cert. Médico</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaDomiciliarios"></tbody>
+            </table>
+        </section> <!-- Fin secDomiciliarios -->
+
+        <!-- APARTADO: INVENTARIO Y REGISTRO DE ENTRADAS / SALIDAS -->
+        <section id="secInventario" class="seccion"> <!-- Sección inventario -->
+            <h3>Registrar Nuevo Producto</h3>
+
+            <form id="formProducto">
+                <label for="prodCodigoId">ID del producto:</label>
+                <input type="text" id="prodCodigoId" required placeholder="Ej. PROD-001">
+
+                <label for="prodNombre">Nombre del producto:</label>
+                <input type="text" id="prodNombre" required placeholder="Ej. Caja de guantes">
+
+                <label for="prodProveedor">Nombre del proveedor:</label>
+                <input type="text" id="prodProveedor" required placeholder="Ej. Distribuidora Central C.A.">
+
+                <label for="prodPrecio">Precio unitario ($):</label>
+                <input type="number" id="prodPrecio" min="0" step="0.01" value="0.00" required placeholder="Ej. 12.50">
+
+                <label for="prodStockInicial">Stock inicial (unidades):</label>
+                <input type="number" id="prodStockInicial" min="0" value="0" required>
+
+                <label for="prodNota">Nota del producto (opcional):</label>
+                <textarea id="prodNota" placeholder="Ej. Lote de reposición semanal, presentación de 50 unidades..."></textarea>
+
+                <label for="prodNotasMalEstado">Notas de productos en mal estado (opcional):</label>
+                <textarea id="prodNotasMalEstado" class="nota-mal-estado" placeholder="Ej. 2 cajas llegaron abolladas o con sello roto..."></textarea>
+
+                <button type="submit" class="btn-accion">Agregar Producto al Inventario</button>
+            </form>
+
+            <h3>Stock Actual de Productos</h3>
+
+            <div id="panelEditarPrecio" class="panel-editar-precio"> <!-- Panel directo en pantalla para editar precio -->
+                <strong id="tituloEditarPrecio">Editar Precio</strong>
+                <input type="hidden" id="editPrecioProdId" value="">
+                <div class="fila-edicion-precio">
+                    <div class="campo-corto">
+                        <label for="inputNuevoPrecio">Nuevo precio ($):</label>
+                        <input type="number" id="inputNuevoPrecio" min="0" step="0.01" placeholder="Ej. 15.00">
+                    </div>
+                    <button type="button" class="btn-accion" style="margin-top:0;" id="btnGuardarNuevoPrecio">💾 Guardar Precio</button>
+                    <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCancelarNuevoPrecio">Cancelar</button>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID Producto</th>
+                        <th>Producto</th>
+                        <th>Proveedor</th>
+                        <th>Precio Unitario</th>
+                        <th>Stock Disponible</th>
+                        <th>Nota</th>
+                        <th>Notas en Mal Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaStock"></tbody>
+            </table>
+
+            <hr style="margin: 25px 0;">
+
+            <h3>Registrar Entrada / Salida de Producto</h3>
+            <form id="formMovimiento">
+                <label for="movProducto">Producto:</label>
+                <select id="movProducto" required>
+                    <option value="">Primero agrega un producto...</option>
+                </select>
+
+                <label for="movTipo">Tipo de movimiento:</label>
+                <select id="movTipo" required>
+                    <option value="ENTRADA">ENTRADA (Suma al stock)</option>
+                    <option value="SALIDA">SALIDA (Resta del stock)</option>
+                </select>
+
+                <label for="movCantidad">Cantidad (unidades):</label>
+                <input type="number" id="movCantidad" min="1" required placeholder="Ej. 5">
+
+                <label for="movNota">Nota / Motivo (opcional):</label>
+                <input type="text" id="movNota" placeholder="Ej. Entrega con domiciliario Luis o Compra a proveedor">
+
+                <button type="submit" class="btn-accion">Registrar Movimiento</button>
+            </form>
+
+            <h3>Historial de Entradas y Salidas</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Producto</th>
+                        <th>Tipo</th>
+                        <th>Cantidad</th>
+                        <th>Nota</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaMovimientos"></tbody>
+            </table>
+        </section> <!-- Fin secInventario -->
+
+        <!-- APARTADO: ADMINISTRADORES -->
+        <section id="secAdministradores" class="seccion"> <!-- Sección administradores -->
+            <h3>🛡️ Panel de Administradores — Estado de la Base de Datos Local</h3>
+            <p>Desde este apartado puedes revisar cuántos registros hay almacenados y restablecer toda la aplicación a su estado inicial.</p>
+
+            <div class="resumen-bd"> <!-- Contadores de registros -->
+                <div class="caja-contador">
+                    <strong>🛵 Domiciliarios:</strong> <span id="adminCountDomiciliarios">0</span>
+                </div>
+                <div class="caja-contador">
+                    <strong>📦 Productos en Stock:</strong> <span id="adminCountProductos">0</span>
+                </div>
+                <div class="caja-contador">
+                    <strong>🔄 Movimientos:</strong> <span id="adminCountMovimientos">0</span>
+                </div>
+                <div class="caja-contador">
+                    <strong>🧾 Órdenes:</strong> <span id="adminCountOrdenes">0</span>
+                </div>
+            </div>
+
+            <div class="tarjeta-admin-peligro"> <!-- Bloque para limpiar toda la base de datos con doble confirmación -->
+                <h4 style="margin-top:0;color:#a71d2a;">⚠️ Limpiar Toda la Base de Datos (Dejar Como Nueva)</h4>
+                <p style="margin-bottom:8px;">
+                    Esta acción eliminará por completo todos los domiciliarios, productos, entradas/salidas e historial de órdenes guardados en este navegador.
+                </p>
+                <p style="margin-top:0;font-weight:bold;color:#721c24;">
+                    Al presionar el botón, el sistema te consultará dos veces si deseas continuar antes de borrar.
+                </p>
+                <button type="button" class="btn-limpiar-bd" id="btnLimpiarBaseDatos">🗑️ Limpiar Toda la Base de Datos</button>
+            </div>
+        </section> <!-- Fin secAdministradores -->
+
+    </div> <!-- Fin .contenedor -->
+
+    <script src="script.js"></script> <!-- Script principal -->
+    <script src="ordenes.js"></script> <!-- Script de órdenes -->
+    <script src="admin.js"></script> <!-- Script de administradores -->
+</body> <!-- Fin body -->
+
+</html> <!-- Fin html -->
