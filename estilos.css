@@ -1,653 +1,654 @@
-body {
-    font-family: Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-    background-color: #f4f6f9;
-    color: #222;
+body { /* Estilo general del cuerpo de la página */
+    font-family: Arial, sans-serif; /* Tipografía principal */
+    margin: 0; /* Sin margen externo */
+    padding: 0; /* Sin relleno externo */
+    background-color: #f4f6f9; /* Fondo gris claro */
+    color: #222; /* Color de texto */
 }
 
 /* Pantalla inicial de selección de rol (Usuario o Administrador) */
-.pantalla-login {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background-color: #eef2f6;
-    z-index: 2000;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-    box-sizing: border-box;
+.pantalla-login { /* Capa inicial de inicio de sesión */
+    display: none; /* Oculta por defecto */
+    position: fixed; /* Fija sobre la ventana */
+    inset: 0; /* Cubre toda la pantalla */
+    background-color: #eef2f6; /* Fondo azul grisáceo claro */
+    z-index: 2000; /* Encima de barras y secciones */
+    justify-content: center; /* Centra horizontalmente */
+    align-items: center; /* Centra verticalmente */
+    padding: 20px; /* Margen interno en móviles */
+    box-sizing: border-box; /* Incluye padding en dimensiones */
 }
 
-.pantalla-login.visible {
-    display: flex;
+.pantalla-login.visible { /* Muestra la pantalla de login */
+    display: flex; /* Activa contenedor flexible centrado */
 }
 
-.tarjeta-login {
-    background-color: #ffffff;
-    max-width: 430px;
-    width: 100%;
-    padding: 28px 24px;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    text-align: center;
-    box-sizing: border-box;
+.tarjeta-login { /* Caja blanca central del login */
+    background-color: #ffffff; /* Fondo blanco */
+    max-width: 430px; /* Ancho máximo */
+    width: 100%; /* Ancho adaptable */
+    padding: 28px 24px; /* Relleno interior */
+    border-radius: 12px; /* Esquinas redondeadas */
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); /* Sombra suave */
+    text-align: center; /* Texto centrado */
+    box-sizing: border-box; /* Incluye padding */
 }
 
-.tarjeta-login h2 {
-    margin-top: 0;
-    margin-bottom: 8px;
-    color: #1f2937;
-    font-size: 22px;
+.tarjeta-login h2 { /* Título de la tarjeta de login */
+    margin-top: 0; /* Sin margen superior */
+    margin-bottom: 8px; /* Espacio inferior */
+    color: #1f2937; /* Gris oscuro */
+    font-size: 22px; /* Tamaño de título */
 }
 
-.tarjeta-login p {
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #4b5563;
-    font-size: 14px;
+.tarjeta-login p { /* Descripción de la tarjeta de login */
+    margin-top: 0; /* Sin margen superior */
+    margin-bottom: 20px; /* Espacio inferior */
+    color: #4b5563; /* Gris medio */
+    font-size: 14px; /* Tamaño de texto */
 }
 
-.botones-rol {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
+.botones-rol { /* Fila de botones de rol */
+    display: flex; /* Botones en fila */
+    gap: 12px; /* Espacio entre botones */
+    justify-content: center; /* Centrados */
+    flex-wrap: wrap; /* Envuelve en pantallas pequeñas */
 }
 
-.btn-rol-usuario {
-    flex: 1;
-    min-width: 140px;
-    padding: 12px 16px;
-    background-color: #28a745;
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 15px;
-    font-weight: bold;
+.btn-rol-usuario { /* Botón para entrar como Usuario */
+    flex: 1; /* Crece equitativamente */
+    min-width: 140px; /* Ancho mínimo */
+    padding: 12px 16px; /* Relleno */
+    background-color: #28a745; /* Verde */
+    color: #ffffff; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 8px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 15px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-rol-usuario:hover {
-    background-color: #218838;
+.btn-rol-usuario:hover { /* Hover botón Usuario */
+    background-color: #218838; /* Verde oscuro */
 }
 
-.btn-rol-admin {
-    flex: 1;
-    min-width: 140px;
-    padding: 12px 16px;
-    background-color: #1e293b;
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 15px;
-    font-weight: bold;
+.btn-rol-admin { /* Botón para entrar como Administrador */
+    flex: 1; /* Crece equitativamente */
+    min-width: 140px; /* Ancho mínimo */
+    padding: 12px 16px; /* Relleno */
+    background-color: #1e293b; /* Azul pizarra oscuro */
+    color: #ffffff; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 8px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 15px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-rol-admin:hover {
-    background-color: #0f172a;
+.btn-rol-admin:hover { /* Hover botón Administrador */
+    background-color: #0f172a; /* Más oscuro */
 }
 
-.caja-clave-admin {
-    display: none;
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px solid #dee2e6;
-    text-align: left;
+.caja-clave-admin { /* Contenedor de contraseña para administrador */
+    display: none; /* Oculto hasta elegir Administrador */
+    margin-top: 18px; /* Margen superior */
+    padding-top: 16px; /* Relleno superior */
+    border-top: 1px solid #dee2e6; /* Línea divisoria */
+    text-align: left; /* Etiqueta e input alineados a la izquierda */
 }
 
-.caja-clave-admin.visible {
-    display: block;
+.caja-clave-admin.visible { /* Muestra campo de contraseña */
+    display: block; /* Visible */
 }
 
-.mensaje-error-login {
-    margin-top: 10px;
-    margin-bottom: 0;
-    color: #dc3545;
-    font-size: 13px;
-    font-weight: bold;
-    min-height: 18px;
+.mensaje-error-login { /* Mensaje de error al fallar clave */
+    margin-top: 10px; /* Margen superior */
+    margin-bottom: 0; /* Sin margen inferior */
+    color: #dc3545; /* Rojo */
+    font-size: 13px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
+    min-height: 18px; /* Reserva altura estable */
 }
 
 /* Barra superior fija con botón para desplegar/ocultar la barra lateral izquierda */
-.barra-superior {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background-color: #ffffff;
-    padding: 14px 22px;
-    border-bottom: 1px solid #dee2e6;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-    position: sticky;
-    top: 0;
-    z-index: 1000;
+.barra-superior { /* Encabezado superior */
+    display: flex; /* Fila flexible */
+    align-items: center; /* Centra verticalmente */
+    gap: 14px; /* Espacio entre botón y título */
+    background-color: #ffffff; /* Fondo blanco */
+    padding: 14px 22px; /* Relleno */
+    border-bottom: 1px solid #dee2e6; /* Borde inferior */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); /* Sombra suave */
+    position: sticky; /* Fija al hacer scroll */
+    top: 0; /* Arriba */
+    z-index: 1000; /* Encima del contenido */
 }
 
-.btn-menu-lateral {
-    padding: 9px 14px;
-    background-color: #007bff;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: bold;
+.btn-menu-lateral { /* Botón menú lateral */
+    padding: 9px 14px; /* Relleno */
+    background-color: #007bff; /* Azul */
+    color: #ffffff; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 6px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 14px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-menu-lateral:hover {
-    background-color: #0069d9;
+.btn-menu-lateral:hover { /* Hover botón menú lateral */
+    background-color: #0069d9; /* Azul oscuro */
 }
 
-.titulo-barra-superior {
-    margin: 0;
-    font-size: 19px;
-    color: #1f2937;
+.titulo-barra-superior { /* Título principal de la pantalla actual */
+    margin: 0; /* Sin margen */
+    font-size: 19px; /* Tamaño de letra */
+    color: #1f2937; /* Gris oscuro */
 }
 
-.overlay-lateral {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.42);
-    z-index: 1090;
+.overlay-lateral { /* Fondo oscuro detrás del cajón lateral */
+    display: none; /* Oculto por defecto */
+    position: fixed; /* Fijo */
+    inset: 0; /* Toda la pantalla */
+    background-color: rgba(0, 0, 0, 0.42); /* Semitransparente */
+    z-index: 1090; /* Debajo del cajón lateral */
 }
 
-.overlay-lateral.visible {
-    display: block;
+.overlay-lateral.visible { /* Muestra fondo oscuro */
+    display: block; /* Visible */
 }
 
-.barra-lateral {
-    position: fixed;
-    top: 0;
-    left: -290px;
-    width: 280px;
-    height: 100vh;
-    background-color: #1e293b;
-    color: #ffffff;
-    padding: 20px 16px;
-    box-sizing: border-box;
-    transition: left 0.25s ease;
-    z-index: 1100;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    overflow-y: auto;
+/* Barra lateral extensible a la izquierda */
+.barra-lateral { /* Cajón lateral izquierdo */
+    position: fixed; /* Fijo */
+    top: 0; /* Arriba */
+    left: -290px; /* Oculto a la izquierda por defecto */
+    width: 280px; /* Ancho */
+    height: 100vh; /* Alto total */
+    background-color: #1e293b; /* Azul pizarra oscuro */
+    color: #ffffff; /* Texto blanco */
+    padding: 20px 16px; /* Relleno */
+    box-sizing: border-box; /* Incluye padding */
+    transition: left 0.25s ease; /* Animación de deslizamiento */
+    z-index: 1100; /* Sobre overlay */
+    display: flex; /* Columna */
+    flex-direction: column; /* Elementos apilados */
+    gap: 8px; /* Espacio entre botones */
+    overflow-y: auto; /* Scroll si es necesario */
 }
 
-.barra-lateral.abierta {
-    left: 0;
+.barra-lateral.abierta { /* Cajón desplegado */
+    left: 0; /* Visible en el borde izquierdo */
 }
 
-.cabecera-lateral {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 12px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+.cabecera-lateral { /* Cabecera del menú lateral */
+    display: flex; /* Fila */
+    justify-content: space-between; /* Separa título y cerrar */
+    align-items: center; /* Centra verticalmente */
+    padding-bottom: 12px; /* Relleno inferior */
+    margin-bottom: 8px; /* Margen inferior */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16); /* Línea divisoria */
 }
 
-.cabecera-lateral h3 {
-    margin: 0;
-    font-size: 16px;
-    color: #ffffff;
+.cabecera-lateral h3 { /* Título interno del menú lateral */
+    margin: 0; /* Sin margen */
+    font-size: 16px; /* Tamaño de letra */
+    color: #ffffff; /* Blanco */
 }
 
-.btn-cerrar-lateral {
-    background: transparent;
-    color: #cbd5e1;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 5px;
-    padding: 4px 9px;
-    cursor: pointer;
-    font-weight: bold;
+.btn-cerrar-lateral { /* Botón cerrar menú lateral */
+    background: transparent; /* Transparente */
+    color: #cbd5e1; /* Gris claro */
+    border: 1px solid rgba(255, 255, 255, 0.25); /* Borde suave */
+    border-radius: 5px; /* Esquinas redondeadas */
+    padding: 4px 9px; /* Relleno */
+    cursor: pointer; /* Manito */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-cerrar-lateral:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+.btn-cerrar-lateral:hover { /* Hover botón cerrar lateral */
+    background-color: rgba(255, 255, 255, 0.12); /* Aclara */
+    color: #ffffff; /* Blanco */
 }
 
-.btn-pestana {
-    width: 100%;
-    text-align: left;
-    padding: 11px 14px;
-    border: none;
-    background-color: transparent;
-    color: #e2e8f0;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: bold;
+.btn-pestana { /* Botón de opción en menú lateral */
+    width: 100%; /* Ancho completo */
+    text-align: left; /* Texto a la izquierda */
+    padding: 11px 14px; /* Relleno */
+    border: none; /* Sin borde */
+    background-color: transparent; /* Transparente */
+    color: #e2e8f0; /* Gris claro */
+    border-radius: 6px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 14px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-pestana:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
+.btn-pestana:hover { /* Hover opción menú lateral */
+    background-color: rgba(255, 255, 255, 0.1); /* Resalta */
+    color: #ffffff; /* Blanco */
 }
 
-.btn-pestana.activa {
-    background-color: #007bff;
-    color: #ffffff;
+.btn-pestana.activa { /* Opción activa */
+    background-color: #007bff; /* Azul */
+    color: #ffffff; /* Blanco */
 }
 
-.btn-cambiar-rol {
-    margin-top: auto;
-    width: 100%;
-    text-align: left;
-    padding: 10px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background-color: rgba(255, 255, 255, 0.06);
-    color: #f8fafc;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: bold;
+.btn-cambiar-rol { /* Botón cambiar de rol al pie de la barra lateral */
+    margin-top: auto; /* Empuja hacia el fondo del menú lateral */
+    width: 100%; /* Ancho completo */
+    text-align: left; /* Texto a la izquierda */
+    padding: 10px 14px; /* Relleno */
+    border: 1px solid rgba(255, 255, 255, 0.25); /* Borde sutil */
+    background-color: rgba(255, 255, 255, 0.06); /* Fondo translúcido */
+    color: #f8fafc; /* Texto claro */
+    border-radius: 6px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 13px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-cambiar-rol:hover {
-    background-color: rgba(255, 255, 255, 0.16);
+.btn-cambiar-rol:hover { /* Hover cambiar de rol */
+    background-color: rgba(255, 255, 255, 0.16); /* Aclara */
 }
 
-.contenedor {
-    background: #ffffff;
-    max-width: 1260px;
-    margin: 24px auto;
-    padding: 25px;
-    border-radius: 10px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-    box-sizing: border-box;
+.contenedor { /* Contenedor principal de módulos */
+    background: #ffffff; /* Fondo blanco */
+    max-width: 1260px; /* Ancho máximo */
+    margin: 24px auto; /* Centrado */
+    padding: 25px; /* Relleno */
+    border-radius: 10px; /* Esquinas redondeadas */
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); /* Sombra suave */
+    box-sizing: border-box; /* Incluye padding */
 }
 
-.seccion {
-    display: none;
+.seccion { /* Sección oculta por defecto */
+    display: none; /* Oculta */
 }
 
-.seccion.activa {
-    display: block;
+.seccion.activa { /* Sección visible */
+    display: block; /* Visible */
 }
 
-.subtitulo-bloque {
-    margin-top: 22px;
-    margin-bottom: 8px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid #dee2e6;
-    color: #0056b3;
-    font-size: 16px;
+.subtitulo-bloque { /* Subtítulo de bloque en formularios */
+    margin-top: 22px; /* Margen superior */
+    margin-bottom: 8px; /* Margen inferior */
+    padding-bottom: 5px; /* Relleno inferior */
+    border-bottom: 1px solid #dee2e6; /* Línea divisoria */
+    color: #0056b3; /* Azul */
+    font-size: 16px; /* Tamaño de letra */
 }
 
-.bloque-documento {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 12px 15px;
-    margin-top: 12px;
+.bloque-documento { /* Recuadro de documento con imagen */
+    background-color: #f8f9fa; /* Fondo gris claro */
+    border: 1px solid #dee2e6; /* Borde gris */
+    border-radius: 8px; /* Esquinas redondeadas */
+    padding: 12px 15px; /* Relleno */
+    margin-top: 12px; /* Margen superior */
 }
 
-.panel-editar-precio {
-    display: none;
-    background-color: #fff8e1;
-    border: 1px solid #ffca28;
-    border-radius: 8px;
-    padding: 14px;
-    margin-top: 14px;
-    margin-bottom: 16px;
+.panel-editar-precio { /* Panel editor de precio */
+    display: none; /* Oculto por defecto */
+    background-color: #fff8e1; /* Fondo amarillo suave */
+    border: 1px solid #ffca28; /* Borde ámbar */
+    border-radius: 8px; /* Esquinas redondeadas */
+    padding: 14px; /* Relleno */
+    margin-top: 14px; /* Margen superior */
+    margin-bottom: 16px; /* Margen inferior */
 }
 
-.panel-editar-precio.visible {
-    display: block;
+.panel-editar-precio.visible { /* Muestra editor de precio */
+    display: block; /* Visible */
 }
 
-.fila-edicion-precio {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-end;
-    margin-top: 8px;
+.fila-edicion-precio { /* Fila editor de precio */
+    display: flex; /* Fila */
+    flex-wrap: wrap; /* Envuelve */
+    gap: 10px; /* Espacio */
+    align-items: flex-end; /* Alinea abajo */
+    margin-top: 8px; /* Margen superior */
 }
 
-.encabezado-ordenes {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
+.encabezado-ordenes { /* Encabezado del historial de órdenes y dashboard */
+    display: flex; /* Fila */
+    flex-wrap: wrap; /* Envuelve */
+    justify-content: space-between; /* Separa extremos */
+    align-items: center; /* Centra verticalmente */
+    gap: 12px; /* Espacio */
+    margin-bottom: 12px; /* Margen inferior */
 }
 
-.panel-crear-orden {
-    display: none;
-    background-color: #f8f9fa;
-    border: 1px solid #ced4da;
-    border-radius: 10px;
-    padding: 20px;
-    margin-top: 14px;
-    margin-bottom: 22px;
+.panel-crear-orden { /* Panel desplegable crear orden */
+    display: none; /* Oculto por defecto */
+    background-color: #f8f9fa; /* Fondo gris claro */
+    border: 1px solid #ced4da; /* Borde gris */
+    border-radius: 10px; /* Esquinas redondeadas */
+    padding: 20px; /* Relleno */
+    margin-top: 14px; /* Margen superior */
+    margin-bottom: 22px; /* Margen inferior */
 }
 
-.panel-crear-orden.visible {
-    display: block;
+.panel-crear-orden.visible { /* Muestra panel crear orden */
+    display: block; /* Visible */
 }
 
-.tarjeta-admin-peligro {
-    background-color: #fff5f5;
-    border: 2px solid #dc3545;
-    border-radius: 10px;
-    padding: 20px;
-    margin-top: 16px;
+.tarjeta-admin-peligro { /* Recuadro de advertencia para limpiar base de datos */
+    background-color: #fff5f5; /* Fondo rojizo claro */
+    border: 2px solid #dc3545; /* Borde rojo */
+    border-radius: 10px; /* Esquinas redondeadas */
+    padding: 20px; /* Relleno */
+    margin-top: 16px; /* Margen superior */
 }
 
-.resumen-bd {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 14px;
+.resumen-bd { /* Fila de contadores de base de datos */
+    display: flex; /* Fila */
+    flex-wrap: wrap; /* Envuelve */
+    gap: 12px; /* Espacio */
+    margin-top: 14px; /* Margen superior */
 }
 
-.caja-contador {
-    flex: 1;
-    min-width: 170px;
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 12px;
+.caja-contador { /* Tarjeta de contador */
+    flex: 1; /* Crece equitativamente */
+    min-width: 170px; /* Ancho mínimo */
+    background-color: #f8f9fa; /* Fondo gris claro */
+    border: 1px solid #dee2e6; /* Borde gris */
+    border-radius: 8px; /* Esquinas redondeadas */
+    padding: 12px; /* Relleno */
 }
 
-label {
-    display: block;
-    margin-top: 12px;
-    font-weight: bold;
+label { /* Etiqueta de campo */
+    display: block; /* En bloque */
+    margin-top: 12px; /* Margen superior */
+    font-weight: bold; /* Negrita */
 }
 
 .bloque-documento label:first-child,
 .fila-edicion-precio label {
-    margin-top: 0;
+    margin-top: 0; /* Sin margen superior extra */
 }
 
-.fila-cedula {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-top: 5px;
+.fila-cedula { /* Fila tipo y número de cédula */
+    display: flex; /* Fila */
+    gap: 8px; /* Espacio */
+    align-items: center; /* Centra verticalmente */
+    margin-top: 5px; /* Margen superior */
 }
 
-.select-tipo-cedula {
-    width: 155px;
-    flex-shrink: 0;
-    margin-top: 0;
+.select-tipo-cedula { /* Selector V / E / J */
+    width: 155px; /* Ancho fijo */
+    flex-shrink: 0; /* Sin encoger */
+    margin-top: 0; /* Sin margen superior */
 }
 
-.fila-cedula input[type="text"] {
-    flex: 1;
-    margin-top: 0;
+.fila-cedula input[type="text"] { /* Input cédula */
+    flex: 1; /* Toma ancho restante */
+    margin-top: 0; /* Sin margen superior */
 }
 
-.fila-item-orden {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-end;
-    background-color: #ffffff;
-    border: 1px solid #dee2e6;
-    padding: 12px;
-    border-radius: 8px;
-    margin-top: 10px;
+.fila-item-orden { /* Fila agregar ítem a la orden */
+    display: flex; /* Fila */
+    flex-wrap: wrap; /* Envuelve */
+    gap: 10px; /* Espacio */
+    align-items: flex-end; /* Alinea abajo */
+    background-color: #ffffff; /* Fondo blanco */
+    border: 1px solid #dee2e6; /* Borde gris */
+    padding: 12px; /* Relleno */
+    border-radius: 8px; /* Esquinas redondeadas */
+    margin-top: 10px; /* Margen superior */
 }
 
-.campo-flex {
-    flex: 1;
-    min-width: 220px;
+.campo-flex { /* Columna flexible */
+    flex: 1; /* Crece */
+    min-width: 220px; /* Ancho mínimo */
 }
 
-.campo-corto {
-    width: 150px;
+.campo-corto { /* Columna compacta */
+    width: 150px; /* Ancho fijo */
 }
 
 input,
 select,
-textarea {
-    width: 100%;
-    padding: 8px;
-    margin-top: 5px;
-    box-sizing: border-box;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font-family: Arial, sans-serif;
+textarea { /* Controles de formulario */
+    width: 100%; /* Ancho completo */
+    padding: 8px; /* Relleno */
+    margin-top: 5px; /* Margen superior */
+    box-sizing: border-box; /* Incluye padding y borde */
+    border: 1px solid #ccc; /* Borde gris */
+    border-radius: 5px; /* Esquinas redondeadas */
+    font-family: Arial, sans-serif; /* Fuente */
 }
 
-.fila-edicion-precio input {
-    margin-top: 4px;
+.fila-edicion-precio input { /* Ajuste input nuevo precio */
+    margin-top: 4px; /* Margen reducido */
 }
 
-textarea {
-    min-height: 68px;
-    resize: vertical;
+textarea { /* Área de texto */
+    min-height: 68px; /* Alto mínimo */
+    resize: vertical; /* Redimensionable vertical */
 }
 
-.nota-mal-estado {
-    border-color: #e0a800;
-    background-color: #fffdf5;
+.nota-mal-estado { /* Resalte nota mal estado */
+    border-color: #e0a800; /* Borde ámbar */
+    background-color: #fffdf5; /* Fondo crema */
 }
 
 .fila-cedula select,
 .fila-cedula input {
-    margin-top: 0;
+    margin-top: 0; /* Sin margen superior */
 }
 
-input[type="file"] {
-    background-color: #ffffff;
-    padding: 6px;
+input[type="file"] { /* Input archivo */
+    background-color: #ffffff; /* Fondo blanco */
+    padding: 6px; /* Relleno */
 }
 
 input:disabled,
-select:disabled {
-    background-color: #e9ecef;
-    color: #6c757d;
-    cursor: not-allowed;
+select:disabled { /* Controles deshabilitados */
+    background-color: #e9ecef; /* Gris claro */
+    color: #6c757d; /* Gris */
+    cursor: not-allowed; /* Prohibido */
 }
 
-.preview-doc {
-    display: none;
-    max-width: 130px;
-    max-height: 90px;
-    margin-top: 8px;
-    border-radius: 5px;
-    border: 1px solid #ccc;
-    object-fit: cover;
+.preview-doc { /* Vista previa imagen */
+    display: none; /* Oculta por defecto */
+    max-width: 130px; /* Ancho máximo */
+    max-height: 90px; /* Alto máximo */
+    margin-top: 8px; /* Margen superior */
+    border-radius: 5px; /* Esquinas redondeadas */
+    border: 1px solid #ccc; /* Borde gris */
+    object-fit: cover; /* Recorte proporcional */
 }
 
-.miniatura-tabla {
-    width: 58px;
-    height: 42px;
-    object-fit: cover;
-    border-radius: 4px;
-    border: 1px solid #bbb;
-    cursor: pointer;
-    display: block;
-    margin-top: 4px;
+.miniatura-tabla { /* Miniatura en tabla */
+    width: 58px; /* Ancho */
+    height: 42px; /* Alto */
+    object-fit: cover; /* Encuadre */
+    border-radius: 4px; /* Esquinas redondeadas */
+    border: 1px solid #bbb; /* Borde */
+    cursor: pointer; /* Manito */
+    display: block; /* En bloque */
+    margin-top: 4px; /* Margen superior */
 }
 
-.btn-accion {
-    margin-top: 18px;
-    padding: 10px 14px;
-    background-color: #28a745;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 15px;
-    font-weight: bold;
+.btn-accion { /* Botón verde principal */
+    margin-top: 18px; /* Margen superior */
+    padding: 10px 14px; /* Relleno */
+    background-color: #28a745; /* Verde */
+    color: white; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 5px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 15px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-accion:hover {
-    background-color: #218838;
+.btn-accion:hover { /* Hover btn-accion */
+    background-color: #218838; /* Verde oscuro */
 }
 
-.btn-desplegar-orden {
-    padding: 10px 16px;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: bold;
+.btn-desplegar-orden { /* Botón desplegar orden */
+    padding: 10px 16px; /* Relleno */
+    background-color: #007bff; /* Azul */
+    color: white; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 6px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 14px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-desplegar-orden:hover {
-    background-color: #0069d9;
+.btn-desplegar-orden:hover { /* Hover btn-desplegar-orden */
+    background-color: #0069d9; /* Azul oscuro */
 }
 
-.btn-secundario {
-    padding: 9px 13px;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    font-weight: bold;
+.btn-secundario { /* Botón azul secundario */
+    padding: 9px 13px; /* Relleno */
+    background-color: #007bff; /* Azul */
+    color: white; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 5px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-secundario:hover {
-    background-color: #0069d9;
+.btn-secundario:hover { /* Hover btn-secundario */
+    background-color: #0069d9; /* Azul oscuro */
 }
 
-.btn-cancelar {
-    margin-top: 18px;
-    margin-left: 8px;
-    padding: 10px 14px;
-    background-color: #6c757d;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 15px;
-    display: none;
+.btn-cancelar { /* Botón cancelar */
+    margin-top: 18px; /* Margen superior */
+    margin-left: 8px; /* Margen izquierdo */
+    padding: 10px 14px; /* Relleno */
+    background-color: #6c757d; /* Gris */
+    color: white; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 5px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 15px; /* Tamaño de letra */
+    display: none; /* Oculto por defecto */
 }
 
-.btn-cancelar:hover {
-    background-color: #5a6268;
+.btn-cancelar:hover { /* Hover btn-cancelar */
+    background-color: #5a6268; /* Gris oscuro */
 }
 
-.btn-pdf {
-    background-color: #17a2b8;
-    color: #ffffff;
-    border: none;
-    padding: 5px 9px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    margin-right: 5px;
-    margin-bottom: 4px;
-    display: inline-block;
+.btn-pdf { /* Botón PDF */
+    background-color: #17a2b8; /* Turquesa */
+    color: #ffffff; /* Texto blanco */
+    border: none; /* Sin borde */
+    padding: 5px 9px; /* Relleno */
+    border-radius: 4px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-weight: bold; /* Negrita */
+    margin-right: 5px; /* Margen derecho */
+    margin-bottom: 4px; /* Margen inferior */
+    display: inline-block; /* En línea */
 }
 
-.btn-pdf:hover {
-    background-color: #138496;
+.btn-pdf:hover { /* Hover btn-pdf */
+    background-color: #138496; /* Turquesa oscuro */
 }
 
-.btn-editar {
-    background-color: #ffc107;
-    color: #212529;
-    border: none;
-    padding: 5px 9px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    margin-right: 5px;
-    margin-bottom: 4px;
-    display: inline-block;
+.btn-editar { /* Botón editar */
+    background-color: #ffc107; /* Amarillo */
+    color: #212529; /* Texto oscuro */
+    border: none; /* Sin borde */
+    padding: 5px 9px; /* Relleno */
+    border-radius: 4px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-weight: bold; /* Negrita */
+    margin-right: 5px; /* Margen derecho */
+    margin-bottom: 4px; /* Margen inferior */
+    display: inline-block; /* En línea */
 }
 
-.btn-editar:hover {
-    background-color: #e0a800;
+.btn-editar:hover { /* Hover btn-editar */
+    background-color: #e0a800; /* Amarillo oscuro */
 }
 
-.btn-eliminar {
-    background-color: #dc3545;
-    color: #ffffff;
-    border: none;
-    padding: 5px 9px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    margin-bottom: 4px;
-    display: inline-block;
+.btn-eliminar { /* Botón eliminar */
+    background-color: #dc3545; /* Rojo */
+    color: #ffffff; /* Texto blanco */
+    border: none; /* Sin borde */
+    padding: 5px 9px; /* Relleno */
+    border-radius: 4px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-weight: bold; /* Negrita */
+    margin-bottom: 4px; /* Margen inferior */
+    display: inline-block; /* En línea */
 }
 
-.btn-eliminar:hover {
-    background-color: #c82333;
+.btn-eliminar:hover { /* Hover btn-eliminar */
+    background-color: #c82333; /* Rojo oscuro */
 }
 
-.btn-limpiar-bd {
-    margin-top: 14px;
-    padding: 12px 18px;
-    background-color: #dc3545;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 15px;
-    font-weight: bold;
+.btn-limpiar-bd { /* Botón limpiar toda la base de datos */
+    margin-top: 14px; /* Margen superior */
+    padding: 12px 18px; /* Relleno */
+    background-color: #dc3545; /* Rojo */
+    color: #ffffff; /* Texto blanco */
+    border: none; /* Sin borde */
+    border-radius: 6px; /* Esquinas redondeadas */
+    cursor: pointer; /* Manito */
+    font-size: 15px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
 }
 
-.btn-limpiar-bd:hover {
-    background-color: #a71d2a;
+.btn-limpiar-bd:hover { /* Hover btn-limpiar-bd */
+    background-color: #a71d2a; /* Rojo oscuro */
 }
 
-.caja-total-orden {
-    margin-top: 14px;
-    padding: 12px 16px;
-    background-color: #e9f7ef;
-    border: 1px solid #c3e6cb;
-    border-radius: 8px;
-    font-size: 17px;
-    font-weight: bold;
-    color: #155724;
-    text-align: right;
+.caja-total-orden { /* Recuadro de total */
+    margin-top: 14px; /* Margen superior */
+    padding: 12px 16px; /* Relleno */
+    background-color: #e9f7ef; /* Verde claro */
+    border: 1px solid #c3e6cb; /* Borde verde */
+    border-radius: 8px; /* Esquinas redondeadas */
+    font-size: 17px; /* Tamaño de letra */
+    font-weight: bold; /* Negrita */
+    color: #155724; /* Verde oscuro */
+    text-align: right; /* Alineado a la derecha */
 }
 
-.barra-busqueda {
-    margin-top: 10px;
-    margin-bottom: 12px;
+.barra-busqueda { /* Contenedor buscador */
+    margin-top: 10px; /* Margen superior */
+    margin-bottom: 12px; /* Margen inferior */
 }
 
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 14px;
-    font-size: 13px;
+table { /* Tabla general */
+    width: 100%; /* Ancho completo */
+    border-collapse: collapse; /* Bordes unidos */
+    margin-top: 14px; /* Margen superior */
+    font-size: 13px; /* Tamaño compacto */
 }
 
 th,
-td {
-    border: 1px solid #ddd;
-    padding: 8px;
-    text-align: left;
-    vertical-align: top;
+td { /* Celdas y encabezados */
+    border: 1px solid #ddd; /* Borde gris */
+    padding: 8px; /* Relleno */
+    text-align: left; /* Alineación izquierda */
+    vertical-align: top; /* Alineación superior */
 }
 
-th {
-    background-color: #f1f3f5;
+th { /* Encabezado de tabla */
+    background-color: #f1f3f5; /* Gris claro */
 }
 
-.alerta-mal-estado {
-    color: #856404;
-    background-color: #fff3cd;
-    border: 1px solid #ffeeba;
-    padding: 4px 7px;
-    border-radius: 4px;
-    display: inline-block;
-    margin-top: 3px;
+.alerta-mal-estado { /* Etiqueta mal estado */
+    color: #856404; /* Ámbar oscuro */
+    background-color: #fff3cd; /* Amarillo claro */
+    border: 1px solid #ffeeba; /* Borde amarillo */
+    padding: 4px 7px; /* Relleno */
+    border-radius: 4px; /* Esquinas redondeadas */
+    display: inline-block; /* En bloque en línea */
+    margin-top: 3px; /* Margen superior */
 }
 
-.entrada {
-    color: #1e7e34;
-    font-weight: bold;
+.entrada { /* Texto ENTRADA */
+    color: #1e7e34; /* Verde */
+    font-weight: bold; /* Negrita */
 }
 
-.salida {
-    color: #c82333;
-    font-weight: bold;
+.salida { /* Texto SALIDA */
+    color: #c82333; /* Rojo */
+    font-weight: bold; /* Negrita */
 }

@@ -1,109 +1,147 @@
-<!DOCTYPE html>
-<html lang="es">
+<!DOCTYPE html> <!-- Declara que el documento sigue el estándar HTML5 -->
+<html lang="es"> <!-- Define el idioma principal en español -->
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Historial de Órdenes — Gestión Local</title>
-    <link rel="stylesheet" href="estilos.css">
-</head>
+<head> <!-- Cabecera técnica con metadatos y hojas de estilo -->
+    <meta charset="UTF-8"> <!-- Codificación UTF-8 para soportar tildes, eñes y símbolos -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adapta la escala en móviles y pantallas -->
+    <title>Historial de Órdenes — Gestión Local</title> <!-- Título inicial de la pestaña del navegador -->
 
-<body>
-    <!-- PANTALLA INICIAL DE ACCESO POR ROL -->
-    <div id="pantallaLogin" class="pantalla-login visible" role="dialog" aria-modal="true" aria-labelledby="tituloLogin">
-        <div class="tarjeta-login">
-            <h2 id="tituloLogin">🔐 Seleccionar Acceso</h2>
-            <p>Elige cómo deseas ingresar a la aplicación.</p>
+    <!-- Hojas de estilo modularizadas -->
+    <link rel="stylesheet" href="estilos.css"> <!-- Estilos generales, menú lateral y login -->
+    <link rel="stylesheet" href="dashboard.css"> <!-- Estilos exclusivos del módulo Dashboard financiero -->
+</head> <!-- Fin de head -->
 
-            <div class="botones-rol">
-                <button type="button" class="btn-rol-usuario" id="btnEntrarUsuario">👤 Usuario</button>
-                <button type="button" class="btn-rol-admin" id="btnEntrarAdmin">🛡️ Administrador</button>
+<body> <!-- Cuerpo visible de la aplicación -->
+
+    <!-- PANTALLA INICIAL DE ACCESO POR ROL (USUARIO / ADMINISTRADOR) -->
+    <div id="pantallaLogin" class="pantalla-login visible" role="dialog" aria-modal="true" aria-labelledby="tituloLogin"> <!-- Modal de acceso inicial -->
+        <div class="tarjeta-login"> <!-- Tarjeta central de selección de rol -->
+            <h2 id="tituloLogin">🔐 Seleccionar Acceso</h2> <!-- Título de ingreso -->
+            <p>Elige cómo deseas ingresar a la aplicación.</p> <!-- Instrucción -->
+
+            <div class="botones-rol"> <!-- Botones para elegir rol -->
+                <button type="button" class="btn-rol-usuario" id="btnEntrarUsuario">👤 Usuario</button> <!-- Entrada directa como usuario -->
+                <button type="button" class="btn-rol-admin" id="btnEntrarAdmin">🛡️ Administrador</button> <!-- Solicita contraseña de administrador -->
             </div>
 
-            <div id="cajaClaveAdmin" class="caja-clave-admin">
-                <label for="inputClaveAdmin">Contraseña de Administrador:</label>
-                <input type="password" id="inputClaveAdmin" placeholder="Ingresa la contraseña...">
-                <button type="button" class="btn-accion" style="width:100%;margin-top:12px;" id="btnConfirmarClaveAdmin">Ingresar como Administrador</button>
-                <p id="mensajeErrorLogin" class="mensaje-error-login"></p>
+            <div id="cajaClaveAdmin" class="caja-clave-admin"> <!-- Campo de contraseña desplegable para administrador -->
+                <label for="inputClaveAdmin">Contraseña de Administrador:</label> <!-- Etiqueta de contraseña -->
+                <input type="password" id="inputClaveAdmin" placeholder="Ingresa la contraseña..."> <!-- Campo clave -->
+                <button type="button" class="btn-accion" style="width:100%;margin-top:12px;" id="btnConfirmarClaveAdmin">Ingresar como Administrador</button> <!-- Valida clave -->
+                <p id="mensajeErrorLogin" class="mensaje-error-login"></p> <!-- Mensaje de error si falla la clave -->
             </div>
         </div>
-    </div>
+    </div> <!-- Fin pantallaLogin -->
 
-    <header class="barra-superior">
-        <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button>
-        <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1>
-    </header>
+    <!-- BARRA SUPERIOR FIJA -->
+    <header class="barra-superior"> <!-- Encabezado superior fijo -->
+        <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button> <!-- Botón que abre/cierra la barra lateral -->
+        <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1> <!-- Título dinámico de la pantalla activa -->
+    </header> <!-- Fin barra-superior -->
 
-    <div id="overlayLateral" class="overlay-lateral"></div>
+    <div id="overlayLateral" class="overlay-lateral"></div> <!-- Fondo oscuro detrás del menú lateral al abrirse -->
 
-    <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación">
-        <div class="cabecera-lateral">
-            <h3>Navegación</h3>
-            <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button>
+    <!-- BARRA LATERAL EXTENSIBLE A LA IZQUIERDA -->
+    <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación"> <!-- Cajón lateral desplegable -->
+        <div class="cabecera-lateral"> <!-- Encabezado interno del menú lateral -->
+            <h3>Navegación</h3> <!-- Título del menú lateral -->
+            <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button> <!-- Botón cerrar menú lateral -->
         </div>
 
-        <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button>
-        <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button>
-        <button type="button" class="btn-pestana" data-seccion="secInventario" data-titulo="📦 Inventario">📦 Ver Inventario</button>
-        <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button>
-        <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button>
+        <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button> <!-- Historial de órdenes (inicio) -->
+        <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button> <!-- Crear órdenes -->
+        <button type="button" class="btn-pestana" data-seccion="secInventario" data-titulo="📦 Inventario">📦 Ver Inventario</button> <!-- Ver inventario -->
+        <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button> <!-- Registrar domiciliario -->
+        <button type="button" class="btn-pestana" data-seccion="secDashboard" data-titulo="📊 Dashboard">📊 Dashboard</button> <!-- Dashboard financiero -->
+        <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button> <!-- Administradores (solo visible en rol admin) -->
 
-        <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🔄 Cambiar de Rol</button>
-    </aside>
+        <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🔄 Cambiar de Rol</button> <!-- Regresa a seleccionar Usuario o Administrador -->
+    </aside> <!-- Fin barraLateral -->
 
-    <div class="contenedor">
+    <div class="contenedor"> <!-- Contenedor principal de secciones -->
+
+        <!-- MÓDULO DASHBOARD FINANCIERO (INTEGRADO DESDE PROYECTO.HTML / DASHBOARD.JS) -->
+        <section id="secDashboard" class="seccion"> <!-- Sección del dashboard financiero -->
+            <div class="encabezado-ordenes"> <!-- Encabezado con título y tasa del día -->
+                <h3 style="margin:0;">📊 Dashboard — Resumen de Ingresos</h3> <!-- Subtítulo del dashboard -->
+
+                <div class="barra-tasa-dashboard"> <!-- Contenedor de tasa de cambio -->
+                    <label for="dashTasaCambio" style="margin:0;">Tasa del día (Bs. / $):</label> <!-- Etiqueta tasa -->
+                    <input type="number" id="dashTasaCambio" min="0.01" step="0.01" value="1.00" class="input-tasa"> <!-- Input tasa -->
+                    <button type="button" class="btn-secundario" id="btnGuardarTasa">💾 Guardar Tasa</button> <!-- Botón guardar tasa -->
+                </div>
+            </div>
+
+            <div class="grid-dashboard"> <!-- Tarjetas lado a lado -->
+                <div class="tarjeta-dashboard tarjeta-divisas"> <!-- Tarjeta total divisas -->
+                    <span class="etiqueta-tarjeta">Total divisas</span> <!-- Etiqueta -->
+                    <div class="monto-principal" id="dashTotalDivisas">0.00$</div> <!-- Monto en USD -->
+                    <small class="detalle-tarjeta">Facturado directamente en dólares (USD)</small> <!-- Nota -->
+                </div>
+
+                <div class="tarjeta-dashboard tarjeta-bolivares"> <!-- Tarjeta total bolívares -->
+                    <span class="etiqueta-tarjeta">Total bolívares</span> <!-- Etiqueta -->
+                    <div class="monto-principal" id="dashTotalBolivares">0.00 Bs</div> <!-- Monto en Bs -->
+                    <div class="monto-cambio">Al cambio $: <strong id="dashAlCambioDolares">0.00$</strong></div> <!-- Conversión a $ -->
+                </div>
+            </div>
+
+            <div class="caja-total-orden"> <!-- Total consolidado en USD -->
+                Total General Consolidado (Divisas + Bolívares al cambio): <span id="dashTotalGeneralUsd">0.00$</span>
+            </div>
+        </section> <!-- Fin secDashboard -->
 
         <!-- PANTALLA INICIAL: ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
-        <section id="secOrdenes" class="seccion activa">
-            <div class="encabezado-ordenes">
-                <h3 style="margin:0;">Historial de Órdenes de Entrega</h3>
-                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button>
+        <section id="secOrdenes" class="seccion activa"> <!-- Activa por defecto al abrir la aplicación -->
+            <div class="encabezado-ordenes"> <!-- Encabezado del historial y botón para crear orden -->
+                <h3 style="margin:0;">Historial de Órdenes de Entrega</h3> <!-- Título historial -->
+                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button> <!-- Botón desplegar formulario -->
             </div>
 
-            <div id="panelCrearOrden" class="panel-crear-orden">
-                <h3 style="margin-top:0;">Registrar Nueva Orden de Entrega</h3>
+            <div id="panelCrearOrden" class="panel-crear-orden"> <!-- Panel desplegable para registrar orden -->
+                <h3 style="margin-top:0;">Registrar Nueva Orden de Entrega</h3> <!-- Título formulario -->
 
-                <form id="formOrden">
-                    <div class="subtitulo-bloque">1. Datos del Cliente</div>
+                <form id="formOrden"> <!-- Formulario de orden -->
+                    <div class="subtitulo-bloque">1. Datos del Cliente</div> <!-- Subbloque cliente -->
 
-                    <label for="ordClienteNombre">Nombre del cliente:</label>
-                    <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez">
+                    <label for="ordClienteNombre">Nombre del cliente:</label> <!-- Etiqueta nombre -->
+                    <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez"> <!-- Campo nombre -->
 
-                    <label for="ordClienteCedula">Número de cédula del cliente:</label>
-                    <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789">
+                    <label for="ordClienteCedula">Número de cédula del cliente:</label> <!-- Etiqueta cédula -->
+                    <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789"> <!-- Campo cédula -->
 
-                    <label for="ordClienteTelefono">Número de teléfono del cliente:</label>
-                    <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144">
+                    <label for="ordClienteTelefono">Número de teléfono del cliente:</label> <!-- Etiqueta teléfono -->
+                    <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144"> <!-- Campo teléfono -->
 
-                    <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label>
-                    <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea>
+                    <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta ubicación -->
+                    <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo ubicación -->
 
-                    <div class="subtitulo-bloque">2. Domiciliario Asignado</div>
+                    <div class="subtitulo-bloque">2. Domiciliario Asignado</div> <!-- Subbloque domiciliario -->
 
-                    <label for="ordDomiciliario">Asignar domiciliario registrado:</label>
-                    <select id="ordDomiciliario" required>
+                    <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
+                    <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
                         <option value="">Primero registra un domiciliario...</option>
                     </select>
 
-                    <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div>
+                    <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subbloque productos -->
 
-                    <div class="fila-item-orden">
-                        <div class="campo-flex">
+                    <div class="fila-item-orden"> <!-- Fila para agregar producto -->
+                        <div class="campo-flex"> <!-- Columna producto -->
                             <label for="ordSelectProducto">Producto:</label>
                             <select id="ordSelectProducto">
                                 <option value="">Primero agrega productos al inventario...</option>
                             </select>
                         </div>
 
-                        <div class="campo-corto">
+                        <div class="campo-corto"> <!-- Columna cantidad -->
                             <label for="ordCantidadProducto">Cantidad:</label>
                             <input type="number" id="ordCantidadProducto" min="1" value="1">
                         </div>
 
-                        <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button>
+                        <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button> <!-- Botón agregar -->
                     </div>
 
-                    <table>
+                    <table> <!-- Tabla ítems de la orden actual -->
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -114,24 +152,24 @@
                                 <th>Quitar</th>
                             </tr>
                         </thead>
-                        <tbody id="tablaItemsOrden"></tbody>
+                        <tbody id="tablaItemsOrden"></tbody> <!-- Filas ítems -->
                     </table>
 
-                    <div class="caja-total-orden">
+                    <div class="caja-total-orden"> <!-- Total de la orden -->
                         Total de la Orden: $<span id="ordTotalCalculado">0.00</span>
                     </div>
 
-                    <button type="submit" class="btn-accion">✅ Crear Orden y Guardar</button>
-                    <button type="button" class="btn-cancelar" style="display:inline-block;" id="btnCerrarCrearOrden">Cerrar</button>
-                </form>
-            </div>
+                    <button type="submit" class="btn-accion">✅ Crear Orden y Guardar</button> <!-- Botón guardar orden -->
+                    <button type="button" class="btn-cancelar" style="display:inline-block;" id="btnCerrarCrearOrden">Cerrar</button> <!-- Botón cerrar -->
+                </form> <!-- Fin formOrden -->
+            </div> <!-- Fin panelCrearOrden -->
 
-            <div class="barra-busqueda">
+            <div class="barra-busqueda"> <!-- Buscador historial de órdenes -->
                 <label for="buscarOrden">Buscar orden por código, cliente, cédula, teléfono, ubicación o domiciliario:</label>
                 <input type="text" id="buscarOrden" placeholder="Ej. ORD-001, María, V-18456789, 0414, El Rosal o Luis...">
             </div>
 
-            <table>
+            <table> <!-- Tabla historial de órdenes -->
                 <thead>
                     <tr>
                         <th>N° Orden / Fecha</th>
@@ -142,23 +180,23 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody id="tablaHistorialOrdenes"></tbody>
+                <tbody id="tablaHistorialOrdenes"></tbody> <!-- Filas historial -->
             </table>
-        </section>
+        </section> <!-- Fin secOrdenes -->
 
         <!-- APARTADO: TRABAJADORES (DOMICILIARIOS) -->
-        <section id="secDomiciliarios" class="seccion">
-            <h3 id="tituloFormDom">Registrar Domiciliario</h3>
+        <section id="secDomiciliarios" class="seccion"> <!-- Sección domiciliarios -->
+            <h3 id="tituloFormDom">Registrar Domiciliario</h3> <!-- Título formulario domiciliario -->
 
-            <form id="formDomiciliario">
-                <input type="hidden" id="domEditandoId" value="">
+            <form id="formDomiciliario"> <!-- Formulario domiciliario -->
+                <input type="hidden" id="domEditandoId" value=""> <!-- ID en edición -->
 
-                <div class="subtitulo-bloque">1. Identidad y Contacto</div>
+                <div class="subtitulo-bloque">1. Identidad y Contacto</div> <!-- Subbloque identidad -->
 
                 <label for="domNombre">Nombre completo:</label>
                 <input type="text" id="domNombre" required placeholder="Ej. Luis Mendoza">
 
-                <div class="bloque-documento">
+                <div class="bloque-documento"> <!-- Bloque cédula -->
                     <label for="domCedula">Cédula / Documento de identidad:</label>
 
                     <div class="fila-cedula">
@@ -185,9 +223,9 @@
                 <label for="domCorreo">Correo electrónico:</label>
                 <input type="email" id="domCorreo" required placeholder="Ej. luis.mendoza@correo.com">
 
-                <div class="subtitulo-bloque">2. Licencia, Vehículo y Documentación Vehicular</div>
+                <div class="subtitulo-bloque">2. Licencia, Vehículo y Documentación Vehicular</div> <!-- Subbloque vehículo -->
 
-                <div class="bloque-documento">
+                <div class="bloque-documento"> <!-- Bloque licencia -->
                     <label for="domLicencia">¿Tiene licencia de conducir o está en trámite?:</label>
                     <select id="domLicencia" required>
                         <option value="">Selecciona una opción...</option>
@@ -209,7 +247,7 @@
                     <option value="Auto">Auto</option>
                 </select>
 
-                <div class="bloque-documento">
+                <div class="bloque-documento"> <!-- Bloque carnet -->
                     <label for="domCarnetCirculacion">¿Cuenta con carnet de circulación del vehículo?:</label>
                     <select id="domCarnetCirculacion" required>
                         <option value="">Selecciona una opción...</option>
@@ -223,7 +261,7 @@
                     <img id="previewCarnetCirculacion" class="preview-doc" alt="Vista previa carnet de circulación">
                 </div>
 
-                <div class="bloque-documento">
+                <div class="bloque-documento"> <!-- Bloque RCV -->
                     <label for="domRcv">¿Cuenta con RCV (Seguro de Responsabilidad Civil) vigente?:</label>
                     <select id="domRcv" required>
                         <option value="">Selecciona una opción...</option>
@@ -237,7 +275,7 @@
                     <img id="previewRcv" class="preview-doc" alt="Vista previa RCV">
                 </div>
 
-                <div class="subtitulo-bloque">3. Salud y Certificado Médico</div>
+                <div class="subtitulo-bloque">3. Salud y Certificado Médico</div> <!-- Subbloque salud -->
 
                 <label for="domTieneEnfermedad">¿Tiene algún tipo de enfermedad?:</label>
                 <select id="domTieneEnfermedad" required>
@@ -249,7 +287,7 @@
                 <label for="domDetalleEnfermedad">Si respondió "Sí", ¿qué tipo de enfermedad padece?:</label>
                 <input type="text" id="domDetalleEnfermedad" disabled placeholder="Ej. Asma, hipertensión, alergia...">
 
-                <div class="bloque-documento">
+                <div class="bloque-documento"> <!-- Bloque certificado médico -->
                     <label for="domCertMedico">¿Cuenta con certificado médico vigente?:</label>
                     <select id="domCertMedico" required>
                         <option value="">Selecciona una opción...</option>
@@ -263,12 +301,12 @@
                     <img id="previewCertMedico" class="preview-doc" alt="Vista previa certificado médico">
                 </div>
 
-                <button type="submit" class="btn-accion" id="btnGuardarDom">Guardar Domiciliario</button>
-                <button type="button" class="btn-cancelar" id="btnCancelarDom">Cancelar Edición</button>
-            </form>
+                <button type="submit" class="btn-accion" id="btnGuardarDom">Guardar Domiciliario</button> <!-- Botón guardar domiciliario -->
+                <button type="button" class="btn-cancelar" id="btnCancelarDom">Cancelar Edición</button> <!-- Botón cancelar edición -->
+            </form> <!-- Fin formDomiciliario -->
 
-            <h3>Lista de Domiciliarios Registrados</h3>
-            <table>
+            <h3>Lista de Domiciliarios Registrados</h3> <!-- Título tabla domiciliarios -->
+            <table> <!-- Tabla domiciliarios -->
                 <thead>
                     <tr>
                         <th>Nombre / Edad</th>
@@ -280,15 +318,15 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody id="tablaDomiciliarios"></tbody>
+                <tbody id="tablaDomiciliarios"></tbody> <!-- Filas domiciliarios -->
             </table>
-        </section>
+        </section> <!-- Fin secDomiciliarios -->
 
         <!-- APARTADO: INVENTARIO Y REGISTRO DE ENTRADAS / SALIDAS -->
-        <section id="secInventario" class="seccion">
-            <h3>Registrar Nuevo Producto</h3>
+        <section id="secInventario" class="seccion"> <!-- Sección inventario -->
+            <h3>Registrar Nuevo Producto</h3> <!-- Título registrar producto -->
 
-            <form id="formProducto">
+            <form id="formProducto"> <!-- Formulario producto -->
                 <label for="prodCodigoId">ID del producto:</label>
                 <input type="text" id="prodCodigoId" required placeholder="Ej. PROD-001">
 
@@ -310,12 +348,12 @@
                 <label for="prodNotasMalEstado">Notas de productos en mal estado (opcional):</label>
                 <textarea id="prodNotasMalEstado" class="nota-mal-estado" placeholder="Ej. 2 cajas llegaron abolladas o con sello roto..."></textarea>
 
-                <button type="submit" class="btn-accion">Agregar Producto al Inventario</button>
-            </form>
+                <button type="submit" class="btn-accion">Agregar Producto al Inventario</button> <!-- Botón agregar producto -->
+            </form> <!-- Fin formProducto -->
 
-            <h3>Stock Actual de Productos</h3>
+            <h3>Stock Actual de Productos</h3> <!-- Título stock actual -->
 
-            <div id="panelEditarPrecio" class="panel-editar-precio">
+            <div id="panelEditarPrecio" class="panel-editar-precio"> <!-- Panel editar precio -->
                 <strong id="tituloEditarPrecio">Editar Precio</strong>
                 <input type="hidden" id="editPrecioProdId" value="">
                 <div class="fila-edicion-precio">
@@ -328,7 +366,7 @@
                 </div>
             </div>
 
-            <table>
+            <table> <!-- Tabla stock -->
                 <thead>
                     <tr>
                         <th>ID Producto</th>
@@ -341,13 +379,13 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody id="tablaStock"></tbody>
+                <tbody id="tablaStock"></tbody> <!-- Filas stock -->
             </table>
 
-            <hr style="margin: 25px 0;">
+            <hr style="margin: 25px 0;"> <!-- Separador -->
 
-            <h3>Registrar Entrada / Salida de Producto</h3>
-            <form id="formMovimiento">
+            <h3>Registrar Entrada / Salida de Producto</h3> <!-- Título movimiento -->
+            <form id="formMovimiento"> <!-- Formulario movimiento -->
                 <label for="movProducto">Producto:</label>
                 <select id="movProducto" required>
                     <option value="">Primero agrega un producto...</option>
@@ -365,11 +403,11 @@
                 <label for="movNota">Nota / Motivo (opcional):</label>
                 <input type="text" id="movNota" placeholder="Ej. Entrega con domiciliario Luis o Compra a proveedor">
 
-                <button type="submit" class="btn-accion">Registrar Movimiento</button>
-            </form>
+                <button type="submit" class="btn-accion">Registrar Movimiento</button> <!-- Botón registrar movimiento -->
+            </form> <!-- Fin formMovimiento -->
 
-            <h3>Historial de Entradas y Salidas</h3>
-            <table>
+            <h3>Historial de Entradas y Salidas</h3> <!-- Título historial movimientos -->
+            <table> <!-- Tabla movimientos -->
                 <thead>
                     <tr>
                         <th>Fecha</th>
@@ -379,16 +417,16 @@
                         <th>Nota</th>
                     </tr>
                 </thead>
-                <tbody id="tablaMovimientos"></tbody>
+                <tbody id="tablaMovimientos"></tbody> <!-- Filas movimientos -->
             </table>
-        </section>
+        </section> <!-- Fin secInventario -->
 
         <!-- APARTADO: ADMINISTRADORES -->
-        <section id="secAdministradores" class="seccion">
-            <h3>🛡️ Panel de Administradores — Estado de la Base de Datos Local</h3>
-            <p>Desde este apartado puedes revisar cuántos registros hay almacenados y restablecer toda la aplicación a su estado inicial.</p>
+        <section id="secAdministradores" class="seccion"> <!-- Sección administradores -->
+            <h3>🛡️ Panel de Administradores — Estado de la Base de Datos Local</h3> <!-- Título admin -->
+            <p>Desde este apartado puedes revisar cuántos registros hay almacenados y restablecer toda la aplicación a su estado inicial.</p> <!-- Descripción -->
 
-            <div class="resumen-bd">
+            <div class="resumen-bd"> <!-- Contadores -->
                 <div class="caja-contador">
                     <strong>🛵 Domiciliarios:</strong> <span id="adminCountDomiciliarios">0</span>
                 </div>
@@ -403,7 +441,7 @@
                 </div>
             </div>
 
-            <div class="tarjeta-admin-peligro">
+            <div class="tarjeta-admin-peligro"> <!-- Borrado total con doble confirmación -->
                 <h4 style="margin-top:0;color:#a71d2a;">⚠️ Limpiar Toda la Base de Datos (Dejar Como Nueva)</h4>
                 <p style="margin-bottom:8px;">
                     Esta acción eliminará por completo todos los domiciliarios, productos, entradas/salidas e historial de órdenes guardados en este navegador.
@@ -413,14 +451,16 @@
                 </p>
                 <button type="button" class="btn-limpiar-bd" id="btnLimpiarBaseDatos">🗑️ Limpiar Toda la Base de Datos</button>
             </div>
-        </section>
+        </section> <!-- Fin secAdministradores -->
 
-    </div>
+    </div> <!-- Fin .contenedor -->
 
-    <script src="script.js"></script>
-    <script src="ordenes.js"></script>
-    <script src="admin.js"></script>
-    <script src="login.js"></script>
-</body>
+    <!-- CARGA DE SCRIPTS MODULARES EN ORDEN -->
+    <script src="script.js"></script> <!-- Estado base, navegación, domiciliarios e inventario -->
+    <script src="ordenes.js"></script> <!-- Órdenes y relación de despacho -->
+    <script src="admin.js"></script> <!-- Panel administrador y borrado local -->
+    <script src="dashboard.js"></script> <!-- Dashboard financiero de divisas y bolívares -->
+    <script src="login.js"></script> <!-- Control de acceso por rol (Usuario / Administrador) -->
+</body> <!-- Fin body -->
 
-</html>
+</html> <!-- Fin html -->

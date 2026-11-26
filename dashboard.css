@@ -1,0 +1,66 @@
+/* ==========================================
+   ARCHIVO DE ESTILOS MODULAR: dashboard.css
+   Estilos exclusivos del panel Dashboard Financiero
+   ========================================== */
+
+.barra-tasa-dashboard { /* Contenedor horizontal para la tasa de cambio en el encabezado del Dashboard */
+    display: flex; /* Dispone etiqueta, campo y botón en fila */
+    flex-wrap: wrap; /* Permite bajar elementos si la pantalla es estrecha */
+    align-items: center; /* Centra verticalmente los controles */
+    gap: 8px; /* Espacio uniforme entre controles */
+}
+
+.input-tasa { /* Campo numérico para ingresar la tasa del día (Bs. por cada 1$) */
+    width: 120px; /* Ancho compacto y legible */
+    margin-top: 0; /* Elimina el margen superior general de los inputs */
+}
+
+.grid-dashboard { /* Contenedor flexible para las tarjetas financieras lado a lado */
+    display: flex; /* Coloca "Total divisas" y "Total bolívares" uno al lado del otro */
+    flex-wrap: wrap; /* Apila las tarjetas verticalmente en pantallas pequeñas */
+    gap: 18px; /* Separación entre tarjetas */
+    margin-top: 16px; /* Espacio respecto al encabezado superior */
+}
+
+.tarjeta-dashboard { /* Estilo base compartido por cada tarjeta de resumen monetario */
+    flex: 1; /* Ambas tarjetas crecen en partes iguales */
+    min-width: 250px; /* Ancho mínimo antes de pasar a una columna */
+    background-color: #f8f9fa; /* Fondo gris muy claro */
+    border: 1px solid #dee2e6; /* Borde gris sutil */
+    border-radius: 10px; /* Esquinas redondeadas */
+    padding: 20px; /* Relleno interior cómodo */
+    box-sizing: border-box; /* Incluye borde y relleno dentro del ancho total */
+}
+
+.tarjeta-divisas { /* Distintivo visual para el bloque de dólares ($) */
+    border-left: 5px solid #28a745; /* Franja lateral verde */
+}
+
+.tarjeta-bolivares { /* Distintivo visual para el bloque de bolívares (Bs.) */
+    border-left: 5px solid #007bff; /* Franja lateral azul */
+}
+
+.etiqueta-tarjeta { /* Título superior de cada tarjeta */
+    display: block; /* Ocupa su propia línea */
+    font-size: 16px; /* Tamaño de texto claro */
+    font-weight: bold; /* Negrita */
+    color: #495057; /* Gris oscuro */
+    margin-bottom: 8px; /* Separación respecto al monto principal */
+}
+
+.monto-principal { /* Cifra principal acumulada en cada moneda */
+    font-size: 28px; /* Tamaño grande para lectura rápida */
+    font-weight: bold; /* Negrita */
+    color: #1f2937; /* Negro suave */
+    margin-bottom: 6px; /* Separación inferior */
+}
+
+.monto-cambio { /* Línea inferior que muestra el equivalente "Al cambio $" */
+    font-size: 16px; /* Tamaño legible */
+    color: #0056b3; /* Azul destacado */
+    margin-top: 6px; /* Separación superior */
+}
+
+.detalle-tarjeta { /* Texto aclaratorio secundario al pie de la tarjeta */
+    color: #6c757d; /* Gris neutro */
+}
