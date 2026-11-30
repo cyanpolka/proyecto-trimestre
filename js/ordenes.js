@@ -3,6 +3,7 @@
 // ==========================================
 
 let ordenes = JSON.parse(localStorage.getItem('app_ordenes')) || []; // Carga historial de órdenes desde localStorage
+window.ordenes = ordenes; // Expone órdenes para módulos externos como pdf-export.js
 let itemsOrdenActual = []; // Arreglo temporal de productos agregados a la orden actual
 
 const METODOS_DIVISAS = ['Dólares', 'Zelle', 'Binance']; // Métodos recaudados en USD ($)
@@ -14,6 +15,7 @@ const btnCerrarCrearOrden = document.getElementById('btnCerrarCrearOrden'); // B
 
 const formOrden = document.getElementById('formOrden'); // Formulario de orden
 const selectOrdDomiciliario = document.getElementById('ordDomiciliario'); // Selector de domiciliario
+const inputOrdTasaDia = document.getElementById('ordTasaDia'); // Input tasa del día al crear la orden
 const selectOrdProducto = document.getElementById('ordSelectProducto'); // Selector de producto
 const inputOrdCantidad = document.getElementById('ordCantidadProducto'); // Input cantidad
 const btnAgregarItemOrden = document.getElementById('btnAgregarItemOrden'); // Botón agregar ítem
@@ -49,10 +51,11 @@ const btnCerrarPanelEntregar = document.getElementById('btnCerrarPanelEntregar')
 let comprobanteOrdenDataURL = ''; // Guarda temporalmente la imagen del comprobante en Base64
 
 function guardarOrdenes() { // Guarda órdenes en localStorage
-    localStorage.setItem('app_ordenes', JSON.stringify(ordenes)); // Serializa y persiste el arreglo de órdenes
+    window.ordenes = ordenes;
+    localStorage.setItem('app_ordenes', JSON.stringify(ordenes));
 }
 
-function obtenerTasaReferenciaActual() { // Lee tasa del dashboard o localStorage
+function obtenerTasaReferenciaActual() { // Lee tasa del dashboard o localStorage como valor sugerido inicial
     const inputDash = document.getElementById('dashTasaCambio');
     if (inputDash) {
         const valInput = Number(String(inputDash.value).replace(',', '.').trim());
@@ -75,7 +78,7 @@ function registrarIngresoOrdenEntregadaEnDashboard(orden, datosPago) { // Suma a
             timestamp: Date.now(),
             cliente: orden.cliente?.nombre || '-',
             metodoPago: datosPago.metodoPago,
-            tasaAplicada: datosPago.tasaAplicada,
+            tasaAplicada: datosPago.tasaAplicada || orden.tasaDia || null,
             comprobante: datosPago.comprobante || '',
             moneda: datosPago.esBolivares ? 'BS' : 'USD'
         };
@@ -116,6 +119,9 @@ function alternarPanelCrearOrden(forzarEstado) { // Abre o cierra el panel despl
         btnToggleCrearOrden.textContent = '✖ Ocultar Formulario';
         cargarSelectoresOrden();
         calcularYRenderizarItemsOrden();
+        if (inputOrdTasaDia && !inputOrdTasaDia.value) {
+            inputOrdTasaDia.value = obtenerTasaReferenciaActual().toFixed(2);
+        }
         const campoCliente = document.getElementById('ordClienteNombre');
         if (campoCliente) campoCliente.focus();
     } else {
@@ -293,9 +299,16 @@ if (formOrden) {
         const clienteTelefono = document.getElementById('ordClienteTelefono').value.trim();
         const clienteUbicacion = document.getElementById('ordClienteUbicacion').value.trim();
         const idDomiciliario = selectOrdDomiciliario.value;
+        const tasaDiaIngresada = Number(String(inputOrdTasaDia ? inputOrdTasaDia.value : '').replace(',', '.').trim());
 
         if (!idDomiciliario) {
             alert('Debes asignar un domiciliario registrado a la orden.');
+            return;
+        }
+
+        if (!Number.isFinite(tasaDiaIngresada) || tasaDiaIngresada <= 0) {
+            alert('Ingresa una tasa del día válida (mayor a 0) para esta orden.');
+            if (inputOrdTasaDia) inputOrdTasaDia.focus();
             return;
         }
 
@@ -321,6 +334,7 @@ if (formOrden) {
 
         const fechaActual = new Date().toLocaleString();
         const codigoOrden = generarCodigoOrden();
+        const tasaDiaRedondeada = Number(tasaDiaIngresada.toFixed(2));
 
         const itemsGuardados = itemsOrdenActual.map(function (item) {
             const prodInventario = productos.find(p => p.id === item.productoId);
@@ -354,7 +368,8 @@ if (formOrden) {
             codigo: codigoOrden,
             fecha: fechaActual,
             timestamp: Date.now(),
-            estado: 'En Ruta', // Estado inicial al crear la orden
+            estado: 'En Ruta',
+            tasaDia: tasaDiaRedondeada,
             motivoCancelacion: '',
             pago: null,
             cliente: {
@@ -374,7 +389,7 @@ if (formOrden) {
             total: totalOrden
         };
 
-        ordenes.unshift(nuevaOrden); // Pasa al historial en estado "En Ruta" (NO suma al Dashboard aún)
+        ordenes.unshift(nuevaOrden);
 
         if (typeof guardarTodo === 'function') {
             guardarTodo();
@@ -396,11 +411,11 @@ if (formOrden) {
         renderizarHistorialOrdenes(inputBuscarOrden ? inputBuscarOrden.value : '');
 
         const deseaPDF = confirm(
-            `¡Orden ${codigoOrden} creada en estado "En Ruta" por $${totalOrden.toFixed(2)}!\n\n` +
+            `¡Orden ${codigoOrden} creada en estado "En Ruta" por $${totalOrden.toFixed(2)} (Tasa: ${tasaDiaRedondeada.toFixed(2)} Bs/$)!\n\n` +
             `¿Deseas descargar ahora el PDF de relación de despacho?`
         );
-        if (deseaPDF) {
-            descargarPDFRelacionDespacho(nuevaOrden.id);
+        if (deseaPDF && typeof window.descargarPDFRelacionDespacho === 'function') {
+            window.descargarPDFRelacionDespacho(nuevaOrden.id);
         }
     });
 }
@@ -449,7 +464,6 @@ if (btnConfirmarCancelarOrden) {
 
         const fechaCancelacion = new Date().toLocaleString();
 
-        // Devuelve cada producto de la orden al inventario
         (ord.items || []).forEach(function (item) {
             const prodInventario = productos.find(p => p.id === item.productoId || p.codigoId === item.codigoId);
             if (prodInventario) {
@@ -495,17 +509,17 @@ function actualizarVisibilidadCamposBolivares() {
     const idOrden = inputEntregarOrdenId ? inputEntregarOrdenId.value : '';
     const ord = ordenes.find(o => o.id === idOrden);
     const totalUsd = ord ? Number(ord.total || 0) : 0;
+    const tasaBaseOrden = Number(ord?.tasaDia || 0) || obtenerTasaReferenciaActual();
 
     if (bloquePagoBolivares) {
         bloquePagoBolivares.style.display = esBs ? 'block' : 'none';
     }
 
     if (esBs && inputTasaPagoOrden && inputMontoBolivaresOrden) {
-        const tasaActual = obtenerTasaReferenciaActual();
         if (!inputTasaPagoOrden.value) {
-            inputTasaPagoOrden.value = tasaActual.toFixed(2);
+            inputTasaPagoOrden.value = tasaBaseOrden.toFixed(2);
         }
-        const tasaUsada = Number(String(inputTasaPagoOrden.value).replace(',', '.').trim()) || tasaActual;
+        const tasaUsada = Number(String(inputTasaPagoOrden.value).replace(',', '.').trim()) || tasaBaseOrden;
         if (!inputMontoBolivaresOrden.value) {
             inputMontoBolivaresOrden.value = (totalUsd * tasaUsada).toFixed(2);
         }
@@ -521,11 +535,12 @@ function abrirPanelEntregarOrden(idOrden) {
 
     cerrarPanelCancelarOrden();
     if (panelEntregarOrden) {
+        const tasaInicial = Number(ord.tasaDia || 0) || obtenerTasaReferenciaActual();
         inputEntregarOrdenId.value = ord.id;
         entregarCodigoOrden.textContent = ord.codigo;
         entregarTotalBaseUsd.textContent = `$${Number(ord.total || 0).toFixed(2)}`;
         selectMetodoPagoOrden.value = '';
-        inputTasaPagoOrden.value = obtenerTasaReferenciaActual().toFixed(2);
+        inputTasaPagoOrden.value = tasaInicial.toFixed(2);
         inputMontoBolivaresOrden.value = '';
         inputComprobanteOrden.value = '';
         comprobanteOrdenDataURL = '';
@@ -631,7 +646,7 @@ if (btnConfirmarEntregarOrden) {
         }
 
         const esBolivares = METODOS_BOLIVARES.includes(metodoPago);
-        let tasaAplicada = null;
+        let tasaAplicada = Number(ord.tasaDia || 0) || null;
         let montoBolivares = 0;
         let montoUsd = Number(ord.total || 0);
 
@@ -649,6 +664,7 @@ if (btnConfirmarEntregarOrden) {
                 inputMontoBolivaresOrden.focus();
                 return;
             }
+            ord.tasaDia = Number(tasaAplicada.toFixed(2));
         }
 
         const fechaEntrega = new Date().toLocaleString();
@@ -675,150 +691,6 @@ if (btnConfirmarEntregarOrden) {
         renderizarHistorialOrdenes(inputBuscarOrden ? inputBuscarOrden.value : '');
         alert(`✅ Orden ${ord.codigo} marcada como Entregada y sumada al Dashboard.`);
     });
-}
-
-function sanearTextoParaPDF(texto) {
-    if (typeof limpiarTextoPDF === 'function') {
-        return limpiarTextoPDF(texto);
-    }
-    return String(texto ?? '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/ñ/g, 'n')
-        .replace(/Ñ/g, 'N')
-        .replace(/[^\x20-\x7E]/g, '')
-        .replace(/\\/g, '\\\\')
-        .replace(/\(/g, '\\(')
-        .replace(/\)/g, '\\)');
-}
-
-function sanearNombreArchivoPDF(nombre) {
-    if (typeof limpiarNombreArchivo === 'function') {
-        return limpiarNombreArchivo(nombre);
-    }
-    const limpio = String(nombre || 'archivo')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-    return limpio || 'archivo';
-}
-
-function descargarPDFRelacionDespacho(idOrden) {
-    const orden = ordenes.find(o => o.id === idOrden);
-    if (!orden) return;
-
-    const telefonoCliente = orden.cliente?.telefono || '-';
-    const estadoActual = orden.estado || 'En Ruta';
-
-    const lineas = [
-        'RELACION DE DESPACHO - ORDEN DE ENTREGA',
-        '====================================================================',
-        `Numero de orden: ${orden.codigo}`,
-        `Estado actual: ${estadoActual}`,
-        `Fecha de emision: ${orden.fecha}`,
-        '',
-        '1. DATOS DEL CLIENTE',
-        `Nombre: ${orden.cliente.nombre}`,
-        `Cedula: ${orden.cliente.cedula}`,
-        `Telefono: ${telefonoCliente}`,
-        `Ubicacion de entrega: ${orden.cliente.ubicacion}`,
-        '',
-        '2. DOMICILIARIO ASIGNADO',
-        `Nombre: ${orden.domiciliario.nombre}`,
-        `Cedula: ${orden.domiciliario.cedula}`,
-        `Telefono: ${orden.domiciliario.telefono}`,
-        `Vehiculo: ${orden.domiciliario.vehiculo}`,
-        '',
-        '3. DETALLE DE PRODUCTOS A DESPACHAR',
-        '--------------------------------------------------------------------'
-    ];
-
-    orden.items.forEach(function (item, i) {
-        lineas.push(
-            `${i + 1}. [${item.codigoId}] ${item.nombre} | ` +
-            `Cant: ${item.cantidad} x $${Number(item.precioUnitario).toFixed(2)} = ` +
-            `$${Number(item.subtotal).toFixed(2)}`
-        );
-    });
-
-    lineas.push('--------------------------------------------------------------------');
-    lineas.push(`TOTAL BASE DE LA ORDEN (USD): $${Number(orden.total).toFixed(2)}`);
-
-    if (estadoActual === 'Cancelada' && orden.motivoCancelacion) {
-        lineas.push(`MOTIVO DE CANCELACION: ${orden.motivoCancelacion}`);
-    } else if (estadoActual === 'Entregada' && orden.pago) {
-        lineas.push(`METODO DE PAGO: ${orden.pago.metodoPago}`);
-        if (orden.pago.esBolivares) {
-            lineas.push(`MONTO RECAUDADO: ${Number(orden.pago.montoBolivares).toFixed(2)} Bs (Tasa: ${Number(orden.pago.tasaAplicada).toFixed(2)} Bs/$)`);
-        } else {
-            lineas.push(`MONTO RECAUDADO: $${Number(orden.pago.montoUsd).toFixed(2)}`);
-        }
-    }
-
-    lineas.push('====================================================================');
-    lineas.push('Firma del domiciliario: ______________________   Recibe conforme: ______________________');
-
-    let streamContenido = 'BT\n/F1 11 Tf\n50 745 Td\n15 TL\n';
-    lineas.forEach(function (linea, idx) {
-        const seguro = sanearTextoParaPDF(linea);
-        if (idx === 0) {
-            streamContenido += `/F1 15 Tf\n(${seguro}) Tj\n/F1 11 Tf\nT*\n`;
-        } else if (linea.startsWith('TOTAL BASE')) {
-            streamContenido += `/F1 12 Tf\n(${seguro}) Tj\n/F1 11 Tf\nT*\n`;
-        } else {
-            streamContenido += `(${seguro}) Tj\nT*\n`;
-        }
-    });
-    streamContenido += 'ET\n';
-
-    const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
-    const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
-    const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n';
-    const obj4 = `4 0 obj\n<< /Length ${streamContenido.length} >>\nstream\n${streamContenido}endstream\nendobj\n`;
-    const obj5 = '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
-
-    const cabecera = '%PDF-1.4\n';
-    const pos1 = cabecera.length;
-    const pos2 = pos1 + obj1.length;
-    const pos3 = pos2 + obj2.length;
-    const pos4 = pos3 + obj3.length;
-    const pos5 = pos4 + obj4.length;
-    const posXref = pos5 + obj5.length;
-
-    const pad10 = n => String(n).padStart(10, '0');
-
-    const xref =
-        'xref\n' +
-        '0 6\n' +
-        '0000000000 65535 f \n' +
-        `${pad10(pos1)} 00000 n \n` +
-        `${pad10(pos2)} 00000 n \n` +
-        `${pad10(pos3)} 00000 n \n` +
-        `${pad10(pos4)} 00000 n \n` +
-        `${pad10(pos5)} 00000 n \n`;
-
-    const trailer =
-        'trailer\n' +
-        '<< /Size 6 /Root 1 0 R >>\n' +
-        'startxref\n' +
-        `${posXref}\n` +
-        '%%EOF';
-
-    const pdfFinal = cabecera + obj1 + obj2 + obj3 + obj4 + obj5 + xref + trailer;
-    const blobPDF = new Blob([pdfFinal], { type: 'application/pdf' });
-    const urlPDF = URL.createObjectURL(blobPDF);
-
-    const enlace = document.createElement('a');
-    enlace.href = urlPDF;
-    enlace.download = `relacion_despacho_${sanearNombreArchivoPDF(orden.codigo)}.pdf`;
-    document.body.appendChild(enlace);
-    enlace.click();
-    document.body.removeChild(enlace);
-
-    setTimeout(function () {
-        URL.revokeObjectURL(urlPDF);
-    }, 1000);
 }
 
 function renderizarHistorialOrdenes(filtroTexto) {
@@ -864,9 +736,14 @@ function renderizarHistorialOrdenes(filtroTexto) {
         const fila = document.createElement('tr');
         const telefonoCliente = ord.cliente?.telefono || '-';
         const estadoActual = ord.estado || 'En Ruta';
+        const tasaOrdenInfo = Number(ord.tasaDia || ord.pago?.tasaAplicada || 0);
 
         const tdOrden = document.createElement('td');
-        tdOrden.innerHTML = `<strong>${ord.codigo}</strong><br><span style="font-size:11px;color:#666;">${ord.fecha}</span>`;
+        tdOrden.innerHTML = `
+            <strong>${ord.codigo}</strong><br>
+            <span style="font-size:11px;color:#666;">${ord.fecha}</span>
+            ${tasaOrdenInfo > 0 ? `<br><span style="font-size:11px;color:#0056b3;">Tasa: ${tasaOrdenInfo.toFixed(2)} Bs/$</span>` : ''}
+        `;
 
         const tdCliente = document.createElement('td');
         tdCliente.innerHTML = `
@@ -950,11 +827,31 @@ function renderizarHistorialOrdenes(filtroTexto) {
         const btnPDF = document.createElement('button');
         btnPDF.type = 'button';
         btnPDF.className = 'btn-pdf';
+        btnPDF.style.marginBottom = '6px';
         btnPDF.textContent = '📥 PDF Despacho';
         btnPDF.addEventListener('click', function () {
-            descargarPDFRelacionDespacho(ord.id);
+            window.ordenes = ordenes;
+            if (typeof window.descargarPDFRelacionDespacho === 'function') {
+                window.descargarPDFRelacionDespacho(ord.id);
+            } else {
+                alert('No se cargó el módulo js/pdf-export.js.');
+            }
         });
         tdAcciones.appendChild(btnPDF);
+
+        const btnFacturaCliente = document.createElement('button');
+        btnFacturaCliente.type = 'button';
+        btnFacturaCliente.className = 'btn-editar';
+        btnFacturaCliente.textContent = '🧾 Factura Cliente';
+        btnFacturaCliente.addEventListener('click', function () {
+            window.ordenes = ordenes;
+            if (typeof window.descargarPDFCliente === 'function') {
+                window.descargarPDFCliente(ord.id);
+            } else {
+                alert('No se cargó el módulo js/pdf-export.js.');
+            }
+        });
+        tdAcciones.appendChild(btnFacturaCliente);
 
         fila.appendChild(tdOrden);
         fila.appendChild(tdCliente);

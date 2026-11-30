@@ -85,7 +85,7 @@
         <button type="button" class="btn-pestana" data-seccion="secDashboard" data-titulo="📊 Dashboard">📊 Dashboard</button> <!-- Dashboard financiero -->
         <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button> <!-- Administradores (solo visible en rol admin) -->
 
-        <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🔄 Cambiar de Rol</button> <!-- Regresa a seleccionar Usuario o Administrador -->
+        <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🚪 Cerrar Sesión</button> <!-- Cierra la sesión actual y vuelve al inicio de sesión -->
     </aside> <!-- Fin barraLateral -->
 
     <div class="contenedor"> <!-- Contenedor principal de secciones -->
@@ -120,11 +120,15 @@
                 Total General Recaudado (Divisas + Bolívares al cambio): <span id="dashTotalGeneralUsd">0.00$</span>
             </div>
 
-            <!-- HISTORIAL FINANCIERO POR PERÍODO (DÍA, SEMANA, MES, AÑO) -->
+            <!-- HISTORIAL FINANCIERO POR PERÍODO Y CALENDARIO -->
             <div class="bloque-historial-dashboard">
                 <div class="encabezado-historial-dash">
                     <h4 style="margin:0;">🗓️ Historial de Dinero Recaudado (Órdenes Entregadas)</h4>
                     <div class="barra-filtro-periodo">
+                        <label for="filtroFechaDashboard" style="margin:0;">Buscar día:</label>
+                        <input type="date" id="filtroFechaDashboard" class="input-fecha-dash" title="Selecciona un día en el calendario">
+                        <button type="button" class="btn-cancelar" id="btnLimpiarFechaDashboard" style="display:none;margin-top:0;margin-left:0;padding:7px 10px;font-size:13px;">✖ Limpiar fecha</button>
+
                         <label for="filtroPeriodoDashboard" style="margin:0;">Período:</label>
                         <select id="filtroPeriodoDashboard" class="select-periodo-dash">
                             <option value="dia">Hoy (Día)</option>
@@ -137,7 +141,7 @@
                 </div>
 
                 <div class="resumen-periodo-dash" id="resumenPeriodoDashboard">
-                    Recaudado en el período seleccionado: <strong>0.00$</strong> en divisas + <strong>0.00 Bs</strong> (<strong>0.00$</strong> al cambio)
+                    Órdenes entregadas en el filtro: <strong>0</strong> | Recaudado: <strong>0.00$</strong> en divisas + <strong>0.00 Bs</strong> (<strong>0.00$</strong> al cambio)
                 </div>
 
                 <table>
@@ -182,12 +186,15 @@
                     <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta ubicación -->
                     <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo ubicación -->
 
-                    <div class="subtitulo-bloque">2. Domiciliario Asignado</div> <!-- Subbloque domiciliario -->
+                    <div class="subtitulo-bloque">2. Domiciliario Asignado y Tasa del Día</div> <!-- Subbloque domiciliario y tasa -->
 
                     <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
                     <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
                         <option value="">Primero registra un domiciliario...</option>
                     </select>
+
+                    <label for="ordTasaDia">Tasa del día para esta orden (Bs. por cada $1):</label> <!-- Etiqueta tasa de la orden -->
+                    <input type="number" id="ordTasaDia" min="0.01" step="0.01" required placeholder="Ej. 45.50"> <!-- Input tasa de la orden -->
 
                     <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subbloque productos -->
 
@@ -450,8 +457,12 @@
             <div id="vistaInvProductos">
                 <div class="encabezado-ordenes">
                     <h3 style="margin:0;">Stock Actual de Productos</h3>
-                    <!-- Botón que redirige hacia la sub-vista para registrar un nuevo producto -->
-                    <button type="button" class="btn-accion" style="margin-top:0;" id="btnIrRegistrarProducto">➕ Registrar Producto</button>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <!-- Botón para descargar el inventario actual en PDF -->
+                        <button type="button" class="btn-pdf" style="padding:10px 14px;font-size:14px;margin:0;" id="btnDescargarInventarioPDF">📥 Descargar Inventario PDF</button>
+                        <!-- Botón que redirige hacia la sub-vista para registrar un nuevo producto -->
+                        <button type="button" class="btn-accion" style="margin-top:0;" id="btnIrRegistrarProducto">➕ Registrar Producto</button>
+                    </div>
                 </div>
 
                 <!-- Barra con buscador y filtro por estado de stock -->
@@ -662,6 +673,7 @@
     <script src="js/dashboard.js"></script> <!-- Dashboard financiero -->
     <script src="js/inventario.js"></script> <!-- Submenú, sub-vistas, buscador y filtros de inventario -->
     <script src="js/ordenes.js"></script> <!-- Órdenes y relación de despacho PDF -->
+    <script src="js/pdf-export.js"></script> <!-- Generador de PDFs de expediente, despacho, factura e inventario -->
     <script src="js/admin.js"></script> <!-- Panel de administración y limpieza total -->
 </body> <!-- Fin body -->
 

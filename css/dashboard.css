@@ -82,8 +82,15 @@
 
 .barra-filtro-periodo {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+.input-fecha-dash {
+    margin-top: 0;
+    width: auto;
+    min-width: 150px;
 }
 
 .select-periodo-dash {

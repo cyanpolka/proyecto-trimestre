@@ -53,6 +53,8 @@ domiciliarios = domiciliarios.map(function (dom, index) { // Normaliza cada domi
     }; // Cierra objeto del domiciliario
 }); // Cierra map de domiciliarios
 
+window.domiciliarios = domiciliarios; // Expone domiciliarios para módulos externos como pdf-export.js
+
 // ============================================================================
 // 2. BARRA LATERAL EXTENSIBLE, NAVEGACIÓN Y CONTROL DE ACCESO POR ROL
 // ============================================================================
@@ -77,7 +79,6 @@ function cambiarEstadoBarraLateral(abrir) { // Muestra u oculta el menú lateral
 } // Cierra cambiarEstadoBarraLateral
 
 function activarSeccion(idObjetivo, opcionesNavegacion) { // Cambia el módulo visible y actualiza permisos y datos
-    // Impide acceder al panel de Administradores si el rol activo no es administrador
     if (idObjetivo === 'secAdministradores' && typeof window.esAdministrador === 'function' && !window.esAdministrador()) { // Valida permiso de admin
         idObjetivo = 'secOrdenes'; // Redirige a la vista segura de Órdenes
     } // Cierra validación de rol para Administradores
@@ -268,313 +269,15 @@ function abrirImagenGrande(dataURL, titulo) { // Abre una imagen en una nueva pe
 } // Cierra abrirImagenGrande
 
 // ============================================================================
-// 4. GENERADOR DE ARCHIVO .PDF CON IMÁGENES INCRUSTADAS
+// 4. DELEGACIÓN A MÓDULO EXTERNO DE EXPORTACIÓN PDF (js/pdf-export.js)
 // ============================================================================
-function limpiarTextoPDF(texto) { // Limpia tildes y caracteres especiales para compatibilidad PDF Type1
-    return String(texto ?? '') // Convierte a texto seguro
-        .normalize('NFD') // Descompone caracteres acentuados
-        .replace(/[\u0300-\u036f]/g, '') // Elimina marcas diacríticas
-        .replace(/ñ/g, 'n') // Reemplaza eñe minúscula
-        .replace(/Ñ/g, 'N') // Reemplaza eñe mayúscula
-        .replace(/[^\x20-\x7E]/g, '') // Filtra caracteres fuera de ASCII imprimible
-        .replace(/\\/g, '\\\\') // Escapa barras invertidas
-        .replace(/\(/g, '\\(') // Escapa paréntesis de apertura
-        .replace(/\)/g, '\\)'); // Escapa paréntesis de cierre
-} // Cierra limpiarTextoPDF
-
-function limpiarNombreArchivo(nombre) { // Genera un nombre de archivo seguro sin espacios ni símbolos
-    const limpio = String(nombre || 'archivo') // Convierte a cadena base
-        .normalize('NFD') // Descompone tildes
-        .replace(/[\u0300-\u036f]/g, '') // Elimina marcas diacríticas
-        .replace(/[^a-zA-Z0-9_-]+/g, '_') // Sustituye caracteres no válidos por guion bajo
-        .replace(/^_+|_+$/g, ''); // Elimina guiones bajos al inicio y al final
-    return limpio || 'archivo'; // Retorna nombre limpio o respaldo
-} // Cierra limpiarNombreArchivo
-
-function textoABytes(texto) { // Convierte una cadena ASCII en arreglo de bytes Uint8Array
-    const bytes = new Uint8Array(texto.length); // Reserva buffer del tamaño del texto
-    for (let i = 0; i < texto.length; i++) { // Recorre cada carácter
-        bytes[i] = texto.charCodeAt(i) & 0xff; // Escribe el byte correspondiente
-    } // Cierra bucle for
-    return bytes; // Devuelve el arreglo binario
-} // Cierra textoABytes
-
-function concatenarBytes(listaArreglos) { // Une múltiples Uint8Array en un único buffer binario
-    let longitudTotal = 0; // Acumulador de longitud total
-    listaArreglos.forEach(arr => longitudTotal += arr.length); // Suma tamaños individuales
-
-    const resultado = new Uint8Array(longitudTotal); // Crea buffer final
-    let desplazamiento = 0; // Puntero de escritura
-    listaArreglos.forEach(arr => { // Recorre cada fragmento
-        resultado.set(arr, desplazamiento); // Copia bytes en la posición actual
-        desplazamiento += arr.length; // Avanza el puntero
-    }); // Cierra forEach
-    return resultado; // Devuelve el archivo binario ensamblado
-} // Cierra concatenarBytes
-
-function prepararImagenParaPDF(dataURL) { // Convierte y redimensiona una imagen a JPEG binario para incrustar en PDF
-    return new Promise(function (resolve) { // Devuelve promesa asíncrona
-        if (!dataURL) { // Si no hay DataURL
-            resolve(null); // Resuelve nulo
-            return; // Finaliza
-        } // Cierra comprobación
-
-        const img = new Image(); // Crea elemento de imagen en memoria
-        img.onload = function () { // Cuando la imagen carga
-            const maxAncho = 900; // Ancho máximo permitido para optimizar peso
-            let ancho = img.width; // Ancho original
-            let alto = img.height; // Alto original
-
-            if (ancho > maxAncho) { // Si excede el ancho máximo
-                alto = Math.round((alto * maxAncho) / ancho); // Escala alto proporcionalmente
-                ancho = maxAncho; // Ajusta ancho al máximo
-            } // Cierra escalado
-
-            const canvas = document.createElement('canvas'); // Crea lienzo temporal
-            canvas.width = ancho; // Define ancho del canvas
-            canvas.height = alto; // Define alto del canvas
-
-            const ctx = canvas.getContext('2d'); // Obtiene contexto 2D
-            ctx.fillStyle = '#FFFFFF'; // Fondo blanco para transparencias PNG
-            ctx.fillRect(0, 0, ancho, alto); // Pinta fondo blanco
-            ctx.drawImage(img, 0, 0, ancho, alto); // Dibuja la imagen escalada
-
-            const jpegDataURL = canvas.toDataURL('image/jpeg', 0.85); // Exporta como JPEG calidad 85%
-            const base64 = jpegDataURL.split(',')[1]; // Extrae la porción Base64
-            const binarioStr = atob(base64); // Decodifica Base64 a cadena binaria
-            const bytesJPEG = new Uint8Array(binarioStr.length); // Crea buffer de bytes
-
-            for (let i = 0; i < binarioStr.length; i++) { // Recorre cada byte decodificado
-                bytesJPEG[i] = binarioStr.charCodeAt(i); // Almacena byte en Uint8Array
-            } // Cierra bucle for
-
-            resolve({ // Devuelve objeto con datos binarios y dimensiones
-                bytes: bytesJPEG,
-                width: ancho,
-                height: alto
-            }); // Cierra resolve
-        }; // Cierra img.onload
-
-        img.onerror = function () { // Si ocurre error al cargar la imagen
-            resolve(null); // Resuelve nulo sin detener el PDF
-        }; // Cierra img.onerror
-
-        img.src = dataURL; // Dispara la carga de la imagen
-    }); // Cierra Promise
-} // Cierra prepararImagenParaPDF
-
-async function descargarPDFDomiciliario(id) { // Construye y descarga el expediente PDF de 2 páginas de un domiciliario
-    const dom = domiciliarios.find(d => d.id === id); // Busca el domiciliario por ID
-    if (!dom) return; // Sale si no existe
-
-    const textoEnfermedad = dom.tieneEnfermedad === 'Sí' // Formatea condición médica
-        ? `Si (${dom.detalleEnfermedad})`
-        : 'No';
-
-    const [jpegCedula, jpegLicencia, jpegCarnet, jpegRcv, jpegCertMedico] = await Promise.all([ // Prepara todas las imágenes en paralelo
-        prepararImagenParaPDF(dom.imgCedula),
-        prepararImagenParaPDF(dom.imgLicencia),
-        prepararImagenParaPDF(dom.imgCarnetCirculacion),
-        prepararImagenParaPDF(dom.imgRcv),
-        prepararImagenParaPDF(dom.imgCertMedico)
-    ]); // Cierra Promise.all
-
-    const lineasPagina1 = [ // Líneas de texto de la página 1 (datos del expediente)
-        'EXPEDIENTE DE TRABAJADOR (DOMICILIARIO)',
-        '==================================================================',
-        `Fecha de registro: ${dom.fecha || '-'}`,
-        `ID interno: ${dom.id}`,
-        '',
-        '1. IDENTIDAD Y CONTACTO',
-        `Nombre completo: ${dom.nombre}`,
-        `Cedula: ${dom.cedulaCompleta} (${dom.tipoCedula})`,
-        `Edad: ${dom.edad} anos`,
-        `Telefono: ${dom.telefono}`,
-        `Correo electronico: ${dom.correo}`,
-        '',
-        '2. LICENCIA, VEHICULO Y DOCUMENTACION VEHICULAR',
-        `Licencia de conducir: ${dom.licencia}`,
-        `Vehiculo de reparto: ${dom.vehiculo}`,
-        `Carnet de circulacion: ${dom.carnetCirculacion}`,
-        `RCV (Seguro de Responsabilidad Civil): ${dom.rcv}`,
-        '',
-        '3. SALUD Y CERTIFICADO MEDICO',
-        `Enfermedad o condicion medica: ${textoEnfermedad}`,
-        `Certificado medico: ${dom.certMedico}`,
-        '',
-        '------------------------------------------------------------------',
-        'Nota: Los soportes visuales adjuntos se muestran en la Pagina 2.'
-    ]; // Cierra lineasPagina1
-
-    let streamPag1 = 'BT\n/F1 11 Tf\n50 745 Td\n16 TL\n'; // Inicia bloque de texto PDF en página 1
-    lineasPagina1.forEach(function (linea, idx) { // Recorre cada línea
-        const seguro = limpiarTextoPDF(linea); // Limpia texto para PDF
-        if (idx === 0) { // Título principal en fuente mayor
-            streamPag1 += `/F1 15 Tf\n(${seguro}) Tj\n/F1 11 Tf\nT*\n`;
-        } else { // Líneas normales
-            streamPag1 += `(${seguro}) Tj\nT*\n`;
-        } // Cierra condicional de título
-    }); // Cierra forEach
-    streamPag1 += 'ET\n'; // Cierra bloque de texto de página 1
-
-    const tarjetasDocumentos = [ // Lista de recuadros de imágenes para página 2
-        { titulo: `1. Cedula (${dom.cedulaCompleta})`, img: jpegCedula },
-        { titulo: `2. Licencia (${dom.licencia})`, img: jpegLicencia },
-        { titulo: `3. Carnet Circulacion (${dom.carnetCirculacion})`, img: jpegCarnet },
-        { titulo: `4. RCV (${dom.rcv})`, img: jpegRcv },
-        { titulo: `5. Certificado Medico (${dom.certMedico})`, img: jpegCertMedico }
-    ]; // Cierra tarjetasDocumentos
-
-    let streamPag2 = 'BT\n/F1 14 Tf\n50 755 Td\n(4. SOPORTES VISUALES Y DOCUMENTOS ADJUNTOS) Tj\nET\n'; // Encabezado página 2
-
-    const anchoCaja = 240; // Ancho de cada marco de documento
-    const altoCaja = 185; // Alto de cada marco de documento
-    const margenIzq = 50; // Margen izquierdo de la cuadrícula
-    const separacionX = 270; // Distancia horizontal entre columnas
-    const inicioY = 535; // Posición vertical superior
-    const pasoY = 225; // Distancia vertical entre filas
-
-    const listaObjetosImagen = []; // Almacena imágenes que se incrustarán como XObject
-    let recursosXObject = ''; // Diccionario de referencias XObject
-
-    tarjetasDocumentos.forEach(function (doc, idx) { // Posiciona cada documento en cuadrícula 2x3
-        const col = idx % 2; // Columna 0 o 1
-        const fila = Math.floor(idx / 2); // Fila 0, 1 o 2
-        const x = margenIzq + col * separacionX; // Coordenada X
-        const y = inicioY - fila * pasoY; // Coordenada Y
-
-        const tituloSeguro = limpiarTextoPDF(doc.titulo); // Título limpio del recuadro
-        streamPag2 += `BT\n/F1 10 Tf\n${x} ${y + altoCaja + 8} Td\n(${tituloSeguro}) Tj\nET\n`; // Dibuja etiqueta sobre el marco
-        streamPag2 += `0.75 0.75 0.75 RG\n1 w\n${x} ${y} ${anchoCaja} ${altoCaja} re\nS\n`; // Dibuja borde gris del marco
-
-        if (doc.img) { // Si existe imagen adjunta
-            const nombreRecurso = `Im${listaObjetosImagen.length + 1}`; // Nombre interno Im1, Im2...
-            listaObjetosImagen.push({ // Registra objeto de imagen
-                nombre: nombreRecurso,
-                data: doc.img
-            }); // Cierra push
-
-            const pad = 6; // Margen interno dentro del marco
-            const maxW = anchoCaja - pad * 2; // Ancho útil
-            const maxH = altoCaja - pad * 2; // Alto útil
-            const escala = Math.min(maxW / doc.img.width, maxH / doc.img.height); // Escala proporcional sin deformar
-            const drawW = (doc.img.width * escala).toFixed(2); // Ancho final dibujado
-            const drawH = (doc.img.height * escala).toFixed(2); // Alto final dibujado
-            const drawX = (x + (anchoCaja - drawW) / 2).toFixed(2); // Centra horizontalmente
-            const drawY = (y + (altoCaja - drawH) / 2).toFixed(2); // Centra verticalmente
-
-            streamPag2 += `q\n${drawW} 0 0 ${drawH} ${drawX} ${drawY} cm\n/${nombreRecurso} Do\nQ\n`; // Inserta imagen en el stream
-        } else { // Si no se adjuntó imagen
-            streamPag2 += `BT\n/F1 10 Tf\n${x + 65} ${y + altoCaja / 2} Td\n(Imagen no adjuntada) Tj\nET\n`; // Texto informativo
-        } // Cierra condicional de imagen
-    }); // Cierra forEach de tarjetasDocumentos
-
-    const partesBinarias = []; // Lista de fragmentos binarios del PDF
-    const offsets = [0]; // Tabla de desplazamientos en bytes para xref
-    let byteActual = 0; // Contador de bytes acumulados
-
-    function agregarTexto(str) { // Añade texto ASCII al PDF
-        const bytes = textoABytes(str); // Convierte a bytes
-        partesBinarias.push(bytes); // Agrega al arreglo
-        byteActual += bytes.length; // Incrementa contador de bytes
-    } // Cierra agregarTexto
-
-    function iniciarObjeto(numObj) { // Registra inicio de un objeto PDF numerado
-        offsets[numObj] = byteActual; // Guarda posición exacta en bytes
-        agregarTexto(`${numObj} 0 obj\n`); // Escribe cabecera de objeto
-    } // Cierra iniciarObjeto
-
-    function finalizarObjeto() { // Cierra un objeto PDF
-        agregarTexto('endobj\n'); // Escribe cierre endobj
-    } // Cierra finalizarObjeto
-
-    listaObjetosImagen.forEach(function (item, i) { // Construye referencias de recursos XObject
-        const objIdImg = 8 + i; // IDs de imagen comienzan en objeto 8
-        recursosXObject += `/${item.nombre} ${objIdImg} 0 R `; // Añade referencia
-    }); // Cierra forEach
-
-    agregarTexto('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'); // Cabecera estándar PDF 1.4 con marca binaria
-
-    iniciarObjeto(1); // Objeto 1: Catálogo raíz
-    agregarTexto('<< /Type /Catalog /Pages 2 0 R >>\n');
-    finalizarObjeto();
-
-    iniciarObjeto(2); // Objeto 2: Árbol de páginas (2 páginas)
-    agregarTexto('<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\n');
-    finalizarObjeto();
-
-    iniciarObjeto(3); // Objeto 3: Definición de Página 1
-    agregarTexto('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>\n');
-    finalizarObjeto();
-
-    iniciarObjeto(4); // Objeto 4: Definición de Página 2 con imágenes XObject
-    const dictXObject = recursosXObject ? `/XObject << ${recursosXObject}>>` : '';
-    agregarTexto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> ${dictXObject} >> >>\n`);
-    finalizarObjeto();
-
-    const bytesStream1 = textoABytes(streamPag1); // Objeto 5: Contenido de Página 1
-    iniciarObjeto(5);
-    agregarTexto(`<< /Length ${bytesStream1.length} >>\nstream\n`);
-    partesBinarias.push(bytesStream1);
-    byteActual += bytesStream1.length;
-    agregarTexto('\nendstream\n');
-    finalizarObjeto();
-
-    const bytesStream2 = textoABytes(streamPag2); // Objeto 6: Contenido de Página 2
-    iniciarObjeto(6);
-    agregarTexto(`<< /Length ${bytesStream2.length} >>\nstream\n`);
-    partesBinarias.push(bytesStream2);
-    byteActual += bytesStream2.length;
-    agregarTexto('\nendstream\n');
-    finalizarObjeto();
-
-    iniciarObjeto(7); // Objeto 7: Tipografía base Helvetica
-    agregarTexto('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\n');
-    finalizarObjeto();
-
-    listaObjetosImagen.forEach(function (item, i) { // Objetos 8+: Flujos binarios JPEG incrustados
-        const objIdImg = 8 + i;
-        iniciarObjeto(objIdImg);
-        agregarTexto(
-            `<< /Type /XObject /Subtype /Image /Width ${item.data.width} /Height ${item.data.height} ` +
-            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${item.data.bytes.length} >>\nstream\n`
-        );
-        partesBinarias.push(item.data.bytes);
-        byteActual += item.data.bytes.length;
-        agregarTexto('\nendstream\n');
-        finalizarObjeto();
-    }); // Cierra forEach de imágenes
-
-    const posXref = byteActual; // Guarda posición de inicio de la tabla xref
-    const totalObjetos = 8 + listaObjetosImagen.length; // Total de objetos generados
-    agregarTexto(`xref\n0 ${totalObjetos}\n`); // Cabecera xref
-    agregarTexto('0000000000 65535 f \n'); // Entrada libre 0
-    for (let i = 1; i < totalObjetos; i++) { // Escribe offset de cada objeto
-        agregarTexto(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-    } // Cierra bucle xref
-
-    agregarTexto( // Escribe trailer y marcador final EOF
-        'trailer\n' +
-        `<< /Size ${totalObjetos} /Root 1 0 R >>\n` +
-        'startxref\n' +
-        `${posXref}\n` +
-        '%%EOF'
-    ); // Cierra trailer
-
-    const pdfBinarioFinal = concatenarBytes(partesBinarias); // Ensambla el PDF binario completo
-    const blobPDF = new Blob([pdfBinarioFinal], { type: 'application/pdf' }); // Crea Blob PDF
-    const urlPDF = URL.createObjectURL(blobPDF); // Genera URL temporal descargable
-
-    const enlaceDescarga = document.createElement('a'); // Crea enlace <a> invisible
-    enlaceDescarga.href = urlPDF; // Asigna URL del PDF
-    enlaceDescarga.download = `expediente_${limpiarNombreArchivo(dom.nombre)}.pdf`; // Define nombre de descarga
-    document.body.appendChild(enlaceDescarga); // Añade enlace al DOM
-    enlaceDescarga.click(); // Dispara descarga automática
-    document.body.removeChild(enlaceDescarga); // Elimina enlace temporal
-
-    setTimeout(function () { // Libera memoria tras 1 segundo
-        URL.revokeObjectURL(urlPDF); // Revoca URL temporal
-    }, 1000); // Cierra setTimeout
+async function descargarPDFDomiciliario(id) { // Delega la descarga del expediente PDF al módulo pdf-export.js
+    window.domiciliarios = domiciliarios;
+    if (window.descargarPDFDomiciliario && window.descargarPDFDomiciliario !== descargarPDFDomiciliario) {
+        await window.descargarPDFDomiciliario(id);
+    } else {
+        alert('No se cargó el módulo js/pdf-export.js.');
+    }
 } // Cierra descargarPDFDomiciliario
 
 // ============================================================================
@@ -674,10 +377,12 @@ formDomiciliario.addEventListener('submit', function (evento) { // Guarda o actu
         alert('¡Domiciliario registrado con éxito!'); // Confirma registro
     } // Cierra modo creación
 
+    window.domiciliarios = domiciliarios;
     const guardadoOk = guardarTodo(); // Persiste en localStorage
     if (!guardadoOk) { // Si falló por límite de almacenamiento
         if (!idEnEdicion) { // Si era nuevo registro
             domiciliarios.pop(); // Revierte inserción en memoria
+            window.domiciliarios = domiciliarios;
         } // Cierra reversión
         return; // Detiene flujo
     } // Cierra comprobación de guardadoOk
@@ -768,6 +473,7 @@ function eliminarDomiciliario(id) { // Elimina un domiciliario previa confirmaci
     if (!confirmar) return; // Cancela si el usuario rechaza
 
     domiciliarios = domiciliarios.filter(d => d.id !== id); // Filtra y elimina el domiciliario
+    window.domiciliarios = domiciliarios;
 
     if (inputEditandoId.value === id) { // Si se estaba editando ese mismo registro
         resetearFormularioDomiciliario(); // Limpia el formulario

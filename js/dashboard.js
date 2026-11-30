@@ -11,6 +11,8 @@ const elTotalDivisas = document.getElementById('dashTotalDivisas');
 const elTotalBolivares = document.getElementById('dashTotalBolivares');
 const elAlCambioDolares = document.getElementById('dashAlCambioDolares');
 const elTotalGeneralUsd = document.getElementById('dashTotalGeneralUsd');
+const inputFechaDashboard = document.getElementById('filtroFechaDashboard');
+const btnLimpiarFechaDashboard = document.getElementById('btnLimpiarFechaDashboard');
 const selectPeriodoDashboard = document.getElementById('filtroPeriodoDashboard');
 const elResumenPeriodoDashboard = document.getElementById('resumenPeriodoDashboard');
 const elTablaHistorialDashboard = document.getElementById('tablaHistorialDashboard');
@@ -72,6 +74,19 @@ function obtenerTimestampFactura(factura) {
     return Date.now();
 }
 
+function formatearFechaISO(fechaObj) {
+    const anio = fechaObj.getFullYear();
+    const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
+    const dia = String(fechaObj.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function coincideConFechaCalendario(factura, fechaISOSeleccionada) {
+    if (!fechaISOSeleccionada) return true;
+    const fechaItem = new Date(obtenerTimestampFactura(factura));
+    return formatearFechaISO(fechaItem) === fechaISOSeleccionada;
+}
+
 function estaDentroDePeriodo(factura, periodo) {
     if (!periodo || periodo === 'todo') return true;
 
@@ -100,7 +115,7 @@ function estaDentroDePeriodo(factura, periodo) {
 
     if (periodo === 'semana') {
         const inicioSemana = new Date(ahora);
-        const diaSemana = ahora.getDay(); // 0 = domingo
+        const diaSemana = ahora.getDay();
         const diffLunes = diaSemana === 0 ? 6 : diaSemana - 1;
         inicioSemana.setDate(ahora.getDate() - diffLunes);
         inicioSemana.setHours(0, 0, 0, 0);
@@ -146,15 +161,22 @@ function resumirArregloFacturas(listaFacturas) {
     };
 }
 
-function renderizarHistorialPeriodoDashboard(facturas, periodo, tasa) {
-    const filtradas = facturas.filter(f => estaDentroDePeriodo(f, periodo));
+function renderizarHistorialPeriodoDashboard(facturas, periodo, tasa, fechaCalendario) {
+    const filtradas = fechaCalendario
+        ? facturas.filter(f => coincideConFechaCalendario(f, fechaCalendario))
+        : facturas.filter(f => estaDentroDePeriodo(f, periodo));
+
     const resumenPeriodo = resumirArregloFacturas(filtradas);
     const equivPeriodoUsd = tasa > 0 ? resumenPeriodo.totalBolivares / tasa : 0;
+    const cantidadOrdenes = filtradas.length;
 
     if (elResumenPeriodoDashboard) {
+        const etiquetaFiltro = fechaCalendario
+            ? `el día <strong>${fechaCalendario}</strong>`
+            : 'el período seleccionado';
         elResumenPeriodoDashboard.innerHTML =
-            `Recaudado en el período seleccionado: ` +
-            `<strong>${resumenPeriodo.totalDivisasUsd.toFixed(2)}$</strong> en divisas + ` +
+            `Órdenes entregadas en ${etiquetaFiltro}: <strong>${cantidadOrdenes}</strong> | ` +
+            `Recaudado: <strong>${resumenPeriodo.totalDivisasUsd.toFixed(2)}$</strong> en divisas + ` +
             `<strong>${resumenPeriodo.totalBolivares.toFixed(2)} Bs</strong> ` +
             `(<strong>${equivPeriodoUsd.toFixed(2)}$</strong> al cambio)`;
     }
@@ -164,7 +186,7 @@ function renderizarHistorialPeriodoDashboard(facturas, periodo, tasa) {
 
     if (filtradas.length === 0) {
         const filaVacia = document.createElement('tr');
-        filaVacia.innerHTML = '<td colspan="7" style="text-align:center;color:#666;">No hay órdenes entregadas registradas en este período.</td>';
+        filaVacia.innerHTML = '<td colspan="7" style="text-align:center;color:#666;">No hay órdenes entregadas registradas en esta fecha o período.</td>';
         elTablaHistorialDashboard.appendChild(filaVacia);
         return;
     }
@@ -254,8 +276,16 @@ function renderizarDashboard() {
         elTotalGeneralUsd.textContent = `${totalGeneralUsd.toFixed(2)}$`;
     }
 
+    const fechaCalendario = inputFechaDashboard ? inputFechaDashboard.value : '';
+    if (btnLimpiarFechaDashboard) {
+        btnLimpiarFechaDashboard.style.display = fechaCalendario ? 'inline-block' : 'none';
+    }
+    if (selectPeriodoDashboard) {
+        selectPeriodoDashboard.disabled = Boolean(fechaCalendario);
+    }
+
     const periodoActual = selectPeriodoDashboard ? selectPeriodoDashboard.value : 'todo';
-    renderizarHistorialPeriodoDashboard(facturas, periodoActual, tasa);
+    renderizarHistorialPeriodoDashboard(facturas, periodoActual, tasa, fechaCalendario);
 }
 
 function manejarGuardarTasa() {
@@ -285,6 +315,19 @@ if (inputTasaCambio) {
             evento.preventDefault();
             manejarGuardarTasa();
         }
+    });
+}
+
+if (inputFechaDashboard) {
+    inputFechaDashboard.addEventListener('change', function () {
+        renderizarDashboard();
+    });
+}
+
+if (btnLimpiarFechaDashboard) {
+    btnLimpiarFechaDashboard.addEventListener('click', function () {
+        if (inputFechaDashboard) inputFechaDashboard.value = '';
+        renderizarDashboard();
     });
 }
 
