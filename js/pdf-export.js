@@ -598,7 +598,7 @@
             totalBsTexto: totalBsTexto,
             detallePagoTexto: `Metodo de pago: ${metodoMostrar}${vueltoInfo}`,
             firmas: true,
-            pieNota: 'Documento interno de despacho — Verifique cantidades y vuelto antes de salir a ruta.'
+            pieNota: 'Documento interno de despacho — NexStock.'
         });
 
         dispararDescargaBlobPDF(blobPDF, `relacion_despacho_${window.limpiarNombreArchivo(orden.codigo)}.pdf`);
@@ -640,7 +640,7 @@
             totalBsTexto: totalBsTexto,
             detallePagoTexto: `Pago: ${metodoMostrar}${vueltoInfo}`,
             firmas: false,
-            pieNota: 'Gracias por su compra! Conserve este comprobante para cualquier consulta.'
+            pieNota: 'Gracias por su compra en NexStock! Conserve este comprobante para cualquier consulta.'
         });
 
         dispararDescargaBlobPDF(blobPDF, `factura_cliente_${window.limpiarNombreArchivo(orden.codigo)}.pdf`);
@@ -677,7 +677,7 @@
         ops += `${pr} ${pg} ${pb} rg\n`;
         ops += `40 712 532 58 re\nf\n`;
         ops += `1 1 1 rg\n`;
-        ops += `BT\n/F2 15 Tf\n54 742 Td\n(${window.limpiarTextoPDF('REPORTE DE INVENTARIO ACTUAL')}) Tj\nET\n`;
+        ops += `BT\n/F2 15 Tf\n54 742 Td\n(${window.limpiarTextoPDF('REPORTE DE INVENTARIO ACTUAL — NEXSTOCK')}) Tj\nET\n`;
         ops += `BT\n/F1 9.5 Tf\n54 723 Td\n(${window.limpiarTextoPDF('Emitido: ' + fechaReporte + '  |  Filtro: ' + etiquetaEstado + textoBusqueda)}) Tj\nET\n`;
 
         const altoTarjeta = 48;
@@ -744,7 +744,7 @@
         ops += `BT\n/F2 10.5 Tf\n312 ${yTotal + 9} Td\n(VALOR TOTAL INVENTARIO: $${valorTotalInventario.toFixed(2)}) Tj\nET\n`;
 
         ops += `0.30 0.35 0.40 rg\n`;
-        ops += `BT\n/F2 9 Tf\n45 ${yTotal - 22} Td\n(Reporte generado desde el modulo de Inventario — Gestion Local.) Tj\nET\n`;
+        ops += `BT\n/F2 9 Tf\n45 ${yTotal - 22} Td\n(Reporte generado desde el modulo de Inventario — NexStock.) Tj\nET\n`;
 
         const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
         const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';

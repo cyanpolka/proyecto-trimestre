@@ -4,7 +4,7 @@
 <head> <!-- Cabecera técnica con metadatos y hojas de estilo -->
     <meta charset="UTF-8"> <!-- Codificación UTF-8 para soportar tildes, eñes y símbolos -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adapta la escala en móviles y pantallas -->
-    <title>Historial de Órdenes — Gestión Local</title> <!-- Título inicial de la pestaña del navegador -->
+    <title>NexStock — Gestión Local</title> <!-- Título inicial de la pestaña del navegador -->
 
     <!-- Hojas de estilo modularizadas -->
     <link rel="stylesheet" href="css/estilos.css"> <!-- Estilos generales, menú lateral y login -->
@@ -17,7 +17,9 @@
     <!-- PANTALLA INICIAL DE ACCESO POR ROL (USUARIO / ADMINISTRADOR) -->
     <div id="pantallaLogin" class="pantalla-login visible" role="dialog" aria-modal="true" aria-labelledby="tituloLogin"> <!-- Contenedor del modal de acceso inicial -->
         <div class="tarjeta-login"> <!-- Tarjeta central de login -->
-            <h2 id="tituloLogin">🔐 Iniciar Sesión</h2> <!-- Título del login -->
+            <div id="tituloLogin" class="encabezado-login">
+                <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-login">
+            </div> <!-- Encabezado limpio del login con logo ampliado -->
             <p>Ingresa tu nombre de usuario y contraseña.</p> <!-- Instrucción -->
 
             <form id="formLoginClasico"> <!-- Formulario de acceso -->
@@ -46,9 +48,97 @@
         </div> <!-- Cierra la tarjeta central del login -->
     </div> <!-- Cierra el contenedor principal pantallaLogin -->
 
+    <!-- PESTAÑA MODULAR DEDICADA PARA CREAR ÓRDENES -->
+    <div id="modalCrearOrden" class="pestana-modular-orden" role="dialog" aria-modal="true" aria-labelledby="tituloPestanaCrearOrden">
+        <div class="tarjeta-modular-orden">
+            <div class="cabecera-modular-orden">
+                <h3 id="tituloPestanaCrearOrden" style="margin:0;">➕ Registrar Nueva Orden de Entrega</h3>
+                <button type="button" class="btn-cerrar-modular" id="btnCerrarCrearOrden" title="Cerrar pestaña de crear orden">✖ Cerrar</button>
+            </div>
+
+            <form id="formOrden"> <!-- Formulario de orden -->
+                <div class="subtitulo-bloque">1. Datos del Cliente</div> <!-- Subbloque cliente -->
+
+                <div class="bloque-documento" style="margin-bottom:10px;">
+                    <label for="buscarClienteOrden" style="margin-top:0;">🔎 Buscar cliente registrado (nombre, cédula, teléfono o dirección):</label>
+                    <input type="text" id="buscarClienteOrden" placeholder="Ej. María, V-18456789, 0414 o El Rosal...">
+
+                    <label for="selectClienteExistenteOrden">Seleccionar cliente guardado para autocompletar:</label>
+                    <select id="selectClienteExistenteOrden">
+                        <option value="">-- Selecciona un cliente registrado para autocompletar --</option>
+                    </select>
+                </div>
+
+                <label for="ordClienteNombre">Nombre del cliente:</label> <!-- Etiqueta nombre -->
+                <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez"> <!-- Campo nombre -->
+
+                <label for="ordClienteCedula">Número de cédula del cliente:</label> <!-- Etiqueta cédula -->
+                <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789"> <!-- Campo cédula -->
+
+                <label for="ordClienteTelefono">Número de teléfono del cliente:</label> <!-- Etiqueta teléfono -->
+                <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144"> <!-- Campo teléfono -->
+
+                <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta ubicación -->
+                <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo ubicación -->
+
+                <div class="subtitulo-bloque">2. Domiciliario Asignado y Tasa del Día</div> <!-- Subbloque domiciliario y tasa -->
+
+                <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
+                <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
+                    <option value="">Primero registra un domiciliario...</option>
+                </select>
+
+                <label for="ordTasaDia">Tasa del día para esta orden (Bs. por cada $1):</label> <!-- Etiqueta tasa de la orden -->
+                <input type="number" id="ordTasaDia" min="0.01" step="0.01" required placeholder="Ej. 45.50"> <!-- Input tasa de la orden -->
+
+                <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subbloque productos -->
+
+                <div class="fila-item-orden"> <!-- Fila para agregar producto -->
+                    <div class="campo-flex"> <!-- Columna producto -->
+                        <label for="ordSelectProducto">Producto:</label>
+                        <select id="ordSelectProducto">
+                            <option value="">Primero agrega productos al inventario...</option>
+                        </select>
+                    </div>
+
+                    <div class="campo-corto"> <!-- Columna cantidad -->
+                        <label for="ordCantidadProducto">Cantidad:</label>
+                        <input type="number" id="ordCantidadProducto" min="1" value="1">
+                    </div>
+
+                    <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button> <!-- Botón agregar -->
+                </div>
+
+                <table> <!-- Tabla ítems de la orden actual -->
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Producto</th>
+                            <th>Precio Unit.</th>
+                            <th>Cantidad</th>
+                            <th>Subtotal</th>
+                            <th>Quitar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaItemsOrden"></tbody> <!-- Filas ítems -->
+                </table>
+
+                <div class="caja-total-orden"> <!-- Total de la orden -->
+                    Total de la Orden (USD): $<span id="ordTotalCalculado">0.00</span>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <button type="submit" class="btn-accion">✅ Crear Orden (Pasa a En Ruta)</button> <!-- Botón guardar orden -->
+                    <button type="button" class="btn-cancelar" style="display:inline-block;margin-left:0;" id="btnCancelarCrearOrden">Cancelar</button> <!-- Botón cancelar -->
+                </div>
+            </form> <!-- Fin formOrden -->
+        </div>
+    </div> <!-- Fin modalCrearOrden -->
+
     <!-- BARRA SUPERIOR FIJA -->
     <header class="barra-superior"> <!-- Encabezado superior fijo -->
         <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button> <!-- Botón que abre/cierra la barra lateral -->
+        <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-header">
         <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1> <!-- Título dinámico de la pantalla activa -->
     </header> <!-- Fin barra-superior -->
 
@@ -57,12 +147,16 @@
     <!-- BARRA LATERAL EXTENSIBLE A LA IZQUIERDA -->
     <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación"> <!-- Cajón lateral desplegable -->
         <div class="cabecera-lateral"> <!-- Encabezado interno del menú lateral -->
-            <h3>Navegación</h3> <!-- Título del menú lateral -->
+            <div style="display:flex;align-items:center;gap:8px;">
+                <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-sidebar">
+                <h3>NexStock</h3> <!-- Título del menú lateral -->
+            </div>
             <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button> <!-- Botón cerrar menú lateral -->
         </div>
 
         <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button> <!-- Historial de órdenes (inicio) -->
         <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button> <!-- Crear órdenes -->
+        <button type="button" class="btn-pestana" data-seccion="secClientes" data-titulo="👥 Clientes Registrados">👥 Clientes Registrados</button> <!-- Historial de clientes registrados -->
 
         <!-- Grupo desplegable para Ver Inventario y sus subopciones -->
         <div class="grupo-menu-inventario"> <!-- Contenedor del acordeón de inventario -->
@@ -163,79 +257,10 @@
 
         <!-- PANTALLA INICIAL: ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
         <section id="secOrdenes" class="seccion activa"> <!-- Activa por defecto al abrir la aplicación -->
-            <div class="encabezado-ordenes"> <!-- Encabezado del historial y botón para crear orden -->
+            <div class="encabezado-ordenes"> <!-- Encabezado del historial y botón para abrir pestaña modular de orden -->
                 <h3 style="margin:0;">Historial de Órdenes de Entrega</h3> <!-- Título historial -->
-                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button> <!-- Botón desplegar formulario -->
+                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button> <!-- Botón abrir pestaña modular -->
             </div>
-
-            <div id="panelCrearOrden" class="panel-crear-orden"> <!-- Panel desplegable para registrar orden -->
-                <h3 style="margin-top:0;">Registrar Nueva Orden de Entrega</h3> <!-- Título formulario -->
-
-                <form id="formOrden"> <!-- Formulario de orden -->
-                    <div class="subtitulo-bloque">1. Datos del Cliente</div> <!-- Subbloque cliente -->
-
-                    <label for="ordClienteNombre">Nombre del cliente:</label> <!-- Etiqueta nombre -->
-                    <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez"> <!-- Campo nombre -->
-
-                    <label for="ordClienteCedula">Número de cédula del cliente:</label> <!-- Etiqueta cédula -->
-                    <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789"> <!-- Campo cédula -->
-
-                    <label for="ordClienteTelefono">Número de teléfono del cliente:</label> <!-- Etiqueta teléfono -->
-                    <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144"> <!-- Campo teléfono -->
-
-                    <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta ubicación -->
-                    <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo ubicación -->
-
-                    <div class="subtitulo-bloque">2. Domiciliario Asignado y Tasa del Día</div> <!-- Subbloque domiciliario y tasa -->
-
-                    <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
-                    <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
-                        <option value="">Primero registra un domiciliario...</option>
-                    </select>
-
-                    <label for="ordTasaDia">Tasa del día para esta orden (Bs. por cada $1):</label> <!-- Etiqueta tasa de la orden -->
-                    <input type="number" id="ordTasaDia" min="0.01" step="0.01" required placeholder="Ej. 45.50"> <!-- Input tasa de la orden -->
-
-                    <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subbloque productos -->
-
-                    <div class="fila-item-orden"> <!-- Fila para agregar producto -->
-                        <div class="campo-flex"> <!-- Columna producto -->
-                            <label for="ordSelectProducto">Producto:</label>
-                            <select id="ordSelectProducto">
-                                <option value="">Primero agrega productos al inventario...</option>
-                            </select>
-                        </div>
-
-                        <div class="campo-corto"> <!-- Columna cantidad -->
-                            <label for="ordCantidadProducto">Cantidad:</label>
-                            <input type="number" id="ordCantidadProducto" min="1" value="1">
-                        </div>
-
-                        <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button> <!-- Botón agregar -->
-                    </div>
-
-                    <table> <!-- Tabla ítems de la orden actual -->
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Producto</th>
-                                <th>Precio Unit.</th>
-                                <th>Cantidad</th>
-                                <th>Subtotal</th>
-                                <th>Quitar</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaItemsOrden"></tbody> <!-- Filas ítems -->
-                    </table>
-
-                    <div class="caja-total-orden"> <!-- Total de la orden -->
-                        Total de la Orden (USD): $<span id="ordTotalCalculado">0.00</span>
-                    </div>
-
-                    <button type="submit" class="btn-accion">✅ Crear Orden (Pasa a En Ruta)</button> <!-- Botón guardar orden -->
-                    <button type="button" class="btn-cancelar" style="display:inline-block;" id="btnCerrarCrearOrden">Cerrar</button> <!-- Botón cerrar -->
-                </form> <!-- Fin formOrden -->
-            </div> <!-- Fin panelCrearOrden -->
 
             <!-- PANEL PARA CANCELAR ORDEN EN RUTA CON MOTIVO Y DEVOLUCIÓN DE STOCK -->
             <div id="panelCancelarOrden" class="panel-accion-orden panel-cancelar-orden" style="display:none;">
@@ -311,6 +336,32 @@
                 <tbody id="tablaHistorialOrdenes"></tbody> <!-- Filas historial -->
             </table>
         </section> <!-- Fin secOrdenes -->
+
+        <!-- APARTADO: CLIENTES REGISTRADOS E HISTORIAL DE COMPRAS -->
+        <section id="secClientes" class="seccion"> <!-- Sección clientes registrados -->
+            <div class="encabezado-ordenes">
+                <h3 style="margin:0;">👥 Historial de Clientes Registrados</h3>
+            </div>
+
+            <div class="barra-busqueda">
+                <label for="buscarClienteHistorial">Buscar cliente por nombre, cédula, teléfono, ubicación, orden o producto pedido:</label>
+                <input type="text" id="buscarClienteHistorial" placeholder="Ej. María, V-18456789, ORD-001, guantes...">
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Ubicación</th>
+                        <th>Órdenes Realizadas</th>
+                        <th>Total Gastado (USD)</th>
+                        <th>Productos Pedidos</th>
+                        <th>Acción Rápida</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaClientesRegistrados"></tbody>
+            </table>
+        </section> <!-- Fin secClientes -->
 
         <!-- APARTADO: TRABAJADORES (DOMICILIARIOS) -->
         <section id="secDomiciliarios" class="seccion"> <!-- Sección domiciliarios -->
@@ -672,6 +723,7 @@
     <script src="js/script.js"></script> <!-- Estado global, navegación, domiciliarios, productos y movimientos -->
     <script src="js/dashboard.js"></script> <!-- Dashboard financiero -->
     <script src="js/inventario.js"></script> <!-- Submenú, sub-vistas, buscador y filtros de inventario -->
+    <script src="js/clientes.js"></script> <!-- Clientes registrados, historial y autocompletado -->
     <script src="js/ordenes.js"></script> <!-- Órdenes y relación de despacho PDF -->
     <script src="js/pdf-export.js"></script> <!-- Generador de PDFs de expediente, despacho, factura e inventario -->
     <script src="js/admin.js"></script> <!-- Panel de administración y limpieza total -->

@@ -105,7 +105,7 @@ function activarSeccion(idObjetivo, opcionesNavegacion) { // Cambia el módulo v
 
     if (opts.titulo && tituloPantallaActual) { // Si se definió un título para la pantalla
         tituloPantallaActual.textContent = opts.titulo; // Actualiza el encabezado superior
-        document.title = `${opts.titulo} — Gestión Local`; // Actualiza el título de la pestaña del navegador
+        document.title = `${opts.titulo} — NexStock`; // Actualiza el título de la pestaña del navegador
     } // Cierra actualización de título
 
     if (idObjetivo === 'secDashboard' && typeof window.refrescarModuloDashboard === 'function') { // Si entra al Dashboard

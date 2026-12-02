@@ -9,9 +9,10 @@ let itemsOrdenActual = []; // Arreglo temporal de productos agregados a la orden
 const METODOS_DIVISAS = ['Dólares', 'Zelle', 'Binance']; // Métodos recaudados en USD ($)
 const METODOS_BOLIVARES = ['Bolívares', 'Pago Móvil', 'Transferencia']; // Métodos recaudados en Bs.
 
-const btnToggleCrearOrden = document.getElementById('btnToggleCrearOrden'); // Botón para desplegar/ocultar formulario de orden
-const panelCrearOrden = document.getElementById('panelCrearOrden'); // Contenedor desplegable del formulario de orden
-const btnCerrarCrearOrden = document.getElementById('btnCerrarCrearOrden'); // Botón para cerrar el panel
+const btnToggleCrearOrden = document.getElementById('btnToggleCrearOrden'); // Botón para abrir la pestaña modular de orden
+const pestanaModularOrden = document.getElementById('modalCrearOrden'); // Pestaña modular dedicada para crear órdenes
+const btnCerrarCrearOrden = document.getElementById('btnCerrarCrearOrden'); // Botón superior para cerrar la pestaña modular
+const btnCancelarCrearOrden = document.getElementById('btnCancelarCrearOrden'); // Botón cancelar dentro del formulario modular
 
 const formOrden = document.getElementById('formOrden'); // Formulario de orden
 const selectOrdDomiciliario = document.getElementById('ordDomiciliario'); // Selector de domiciliario
@@ -107,32 +108,39 @@ function generarCodigoOrden() { // Genera código correlativo ORD-XXX sin repeti
     return `ORD-${String(mayorNumero + 1).padStart(3, '0')}`;
 }
 
-function alternarPanelCrearOrden(forzarEstado) { // Abre o cierra el panel desplegable de creación de orden
-    if (!panelCrearOrden || !btnToggleCrearOrden) return;
+function alternarPanelCrearOrden(forzarEstado) { // Abre o cierra la pestaña modular de creación de orden
+    if (!pestanaModularOrden) return;
 
-    const debeAbrir = typeof forzarEstado === 'boolean'
-        ? forzarEstado
-        : !panelCrearOrden.classList.contains('visible');
+    const estaAbierta = pestanaModularOrden.classList.contains('abierta');
+    const debeAbrir = typeof forzarEstado === 'boolean' ? forzarEstado : !estaAbierta;
 
     if (debeAbrir) {
-        panelCrearOrden.classList.add('visible');
-        btnToggleCrearOrden.textContent = '✖ Ocultar Formulario';
+        pestanaModularOrden.classList.add('abierta');
+        pestanaModularOrden.scrollTop = 0;
+        document.body.classList.add('sin-scroll');
         cargarSelectoresOrden();
         calcularYRenderizarItemsOrden();
+
+        const buscadorCli = document.getElementById('buscarClienteOrden');
+        if (buscadorCli) buscadorCli.value = '';
+        if (typeof window.refrescarModuloClientes === 'function') {
+            window.refrescarModuloClientes();
+        }
+
         if (inputOrdTasaDia && !inputOrdTasaDia.value) {
             inputOrdTasaDia.value = obtenerTasaReferenciaActual().toFixed(2);
         }
         const campoCliente = document.getElementById('ordClienteNombre');
         if (campoCliente) campoCliente.focus();
     } else {
-        panelCrearOrden.classList.remove('visible');
-        btnToggleCrearOrden.textContent = '➕ Crear Orden';
+        pestanaModularOrden.classList.remove('abierta');
+        document.body.classList.remove('sin-scroll');
     }
 }
 
 if (btnToggleCrearOrden) {
     btnToggleCrearOrden.addEventListener('click', function () {
-        alternarPanelCrearOrden();
+        alternarPanelCrearOrden(true);
     });
 }
 
@@ -141,6 +149,18 @@ if (btnCerrarCrearOrden) {
         alternarPanelCrearOrden(false);
     });
 }
+
+if (btnCancelarCrearOrden) {
+    btnCancelarCrearOrden.addEventListener('click', function () {
+        alternarPanelCrearOrden(false);
+    });
+}
+
+document.addEventListener('keydown', function (evento) {
+    if (evento.key === 'Escape' && pestanaModularOrden && pestanaModularOrden.classList.contains('abierta')) {
+        alternarPanelCrearOrden(false);
+    }
+});
 
 function cargarSelectoresOrden() { // Carga domiciliarios y productos en los selectores de orden
     if (selectOrdDomiciliario) {
@@ -396,6 +416,12 @@ if (formOrden) {
         }
         guardarOrdenes();
 
+        if (typeof window.registrarOActualizarClienteDesdeOrden === 'function') {
+            window.registrarOActualizarClienteDesdeOrden(nuevaOrden.cliente);
+        }
+        if (typeof window.refrescarModuloClientes === 'function') {
+            window.refrescarModuloClientes();
+        }
         if (typeof renderizarInventario === 'function') {
             renderizarInventario();
         }
@@ -491,6 +517,9 @@ if (btnConfirmarCancelarOrden) {
 
         if (typeof renderizarInventario === 'function') {
             renderizarInventario();
+        }
+        if (typeof window.refrescarModuloClientes === 'function') {
+            window.refrescarModuloClientes();
         }
         if (typeof window.refrescarModuloAdmin === 'function') {
             window.refrescarModuloAdmin();
@@ -688,6 +717,9 @@ if (btnConfirmarEntregarOrden) {
         if (typeof window.refrescarModuloDashboard === 'function') {
             window.refrescarModuloDashboard();
         }
+        if (typeof window.refrescarModuloClientes === 'function') {
+            window.refrescarModuloClientes();
+        }
         renderizarHistorialOrdenes(inputBuscarOrden ? inputBuscarOrden.value : '');
         alert(`✅ Orden ${ord.codigo} marcada como Entregada y sumada al Dashboard.`);
     });
@@ -871,10 +903,32 @@ if (inputBuscarOrden) {
     });
 }
 
+window.abrirPestanaCrearOrdenConCliente = function (cliente) {
+    alternarPanelCrearOrden(true);
+    if (!cliente) return;
+
+    const inputNombre = document.getElementById('ordClienteNombre');
+    const inputCedula = document.getElementById('ordClienteCedula');
+    const inputTelefono = document.getElementById('ordClienteTelefono');
+    const inputUbicacion = document.getElementById('ordClienteUbicacion');
+
+    if (inputNombre) inputNombre.value = cliente.nombre && cliente.nombre !== '-' ? cliente.nombre : '';
+    if (inputCedula) inputCedula.value = cliente.cedula && cliente.cedula !== '-' ? cliente.cedula : '';
+    if (inputTelefono) inputTelefono.value = cliente.telefono && cliente.telefono !== '-' ? cliente.telefono : '';
+    if (inputUbicacion) inputUbicacion.value = cliente.ubicacion && cliente.ubicacion !== '-' ? cliente.ubicacion : '';
+
+    if (typeof window.refrescarModuloClientes === 'function' && cliente.clave) {
+        window.refrescarModuloClientes(cliente.clave);
+    }
+};
+
 window.refrescarModuloOrdenes = function () {
     cargarSelectoresOrden();
     calcularYRenderizarItemsOrden();
     renderizarHistorialOrdenes(inputBuscarOrden ? inputBuscarOrden.value : '');
+    if (typeof window.refrescarModuloClientes === 'function') {
+        window.refrescarModuloClientes();
+    }
 };
 
 window.refrescarModuloOrdenes();
