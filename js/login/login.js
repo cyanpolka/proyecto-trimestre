@@ -1,352 +1,279 @@
 // ============================================================================
-// MÓDULO DE INICIO DE SESIÓN Y ROLES: js/login/login.js
-// Garantiza la cuenta administradora principal (usuario: "Admin", contraseña:
-// "Admin12345"), valida cuentas locales en localStorage, aplica permisos por
-// rol y abre el Dashboard al ingresar sin quedar atrapado en el login.
+// MÓDULO DE ACCESO Y SESIÓN POR ROL Y VENTANAS: js/login/login.js
+// Gestiona la pantalla de login clásica (usuario + contraseña), garantiza el
+// usuario administrador por defecto (Admin / Admin12345) y expone el rol
+// activo y las ventanas permitidas a los demás módulos.
 // ============================================================================
 
-const CLAVE_CUENTAS_LOGIN = 'app_cuentas_login';
-const CLAVE_SESION_ACTIVA = 'app_sesion_activa';
-const CLAVE_LOGIN_TESTEO_SESION = 'nexstock_login_testeo_autenticado';
-const ADMIN_PRINCIPAL_USUARIO = 'Admin';
-const ADMIN_PRINCIPAL_CLAVE = 'Admin12345';
-const SECCION_INICIAL_LOGIN = 'secDashboard';
-const TITULO_INICIAL_LOGIN = '📊 Dashboard';
-const EXIGIR_LOGIN_AL_ABRIR_APP = true;
+const CLAVE_USUARIOS_REGISTRADOS = 'nexstock_usuarios_registrados';
+const CLAVE_SESION_ACTIVA = 'nexstock_sesion_activa';
+const CLAVE_ROL_LEGADO = 'nexstock_rol_activo';
 
-let autenticacionCompletadaEnSesion = false;
+const USUARIO_ADMIN_DEFECTO = {
+  usuario: 'Admin',
+  clave: 'Admin12345',
+  rol: 'administrador',
+  protegido: true
+};
 
-/**
- * Normaliza un nombre de usuario para comparaciones sin sensibilidad a mayúsculas.
- * @param {string} nombre
- * @returns {string}
- */
-function normalizarUsuarioLogin(nombre) {
-  return String(nombre || '').trim().toLowerCase();
+const TODAS_LAS_VISTAS = [
+  'secDashboard',
+  'secOrdenes',
+  'crearOrden',
+  'secClientes',
+  'secInventario',
+  'secDomiciliarios',
+  'secAdministradores'
+];
+
+function normalizarVistasPermitidas(vistas, rol) {
+  if (rol === 'administrador' && (!Array.isArray(vistas) || vistas.length === 0)) {
+    return [...TODAS_LAS_VISTAS];
+  }
+  if (!Array.isArray(vistas)) {
+    return rol === 'administrador' ? [...TODAS_LAS_VISTAS] : ['secDashboard'];
+  }
+  return vistas.filter(v => TODAS_LAS_VISTAS.includes(v));
 }
 
-/**
- * Obtiene las cuentas registradas y asegura que exista el administrador principal.
- * @returns {Array<Object>}
- */
-function obtenerCuentasLogin() {
-  let cuentas = [];
-  try {
-    const raw = localStorage.getItem(CLAVE_CUENTAS_LOGIN);
-    const parsed = raw ? JSON.parse(raw) : [];
-    cuentas = Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    cuentas = [];
-  }
-
-  const idxAdmin = cuentas.findIndex(
-    c => normalizarUsuarioLogin(c.usuario) === normalizarUsuarioLogin(ADMIN_PRINCIPAL_USUARIO)
+function asegurarAdminPorDefecto(lista) {
+  const base = Array.isArray(lista) ? [...lista] : [];
+  const idxAdmin = base.findIndex(
+    u => u && String(u.usuario || '').toLowerCase() === USUARIO_ADMIN_DEFECTO.usuario.toLowerCase()
   );
 
   if (idxAdmin === -1) {
-    cuentas.unshift({
-      usuario: ADMIN_PRINCIPAL_USUARIO,
-      clave: ADMIN_PRINCIPAL_CLAVE,
-      rol: 'administrador',
-      protegido: true
+    base.unshift({
+      ...USUARIO_ADMIN_DEFECTO,
+      vistasPermitidas: [...TODAS_LAS_VISTAS]
     });
-    guardarCuentasLogin(cuentas);
-  } else {
-    cuentas[idxAdmin] = {
-      ...cuentas[idxAdmin],
-      usuario: ADMIN_PRINCIPAL_USUARIO,
-      clave: cuentas[idxAdmin].clave || ADMIN_PRINCIPAL_CLAVE,
-      rol: 'administrador',
-      protegido: true
-    };
+    return base;
   }
 
-  return cuentas;
+  base[idxAdmin] = {
+    ...base[idxAdmin],
+    usuario: USUARIO_ADMIN_DEFECTO.usuario,
+    clave: base[idxAdmin].clave || USUARIO_ADMIN_DEFECTO.clave,
+    rol: 'administrador',
+    protegido: true,
+    vistasPermitidas: [...TODAS_LAS_VISTAS]
+  };
+  return base;
 }
 
-/**
- * Guarda el arreglo de cuentas en localStorage.
- * @param {Array<Object>} cuentas
- * @returns {boolean}
- */
-function guardarCuentasLogin(cuentas) {
+function obtenerUsuariosRegistrados() {
   try {
-    localStorage.setItem(CLAVE_CUENTAS_LOGIN, JSON.stringify(cuentas));
-    return true;
-  } catch (_) {
-    return false;
+    const raw = localStorage.getItem(CLAVE_USUARIOS_REGISTRADOS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const conAdmin = asegurarAdminPorDefecto(parsed);
+    if (!raw || JSON.stringify(conAdmin) !== JSON.stringify(parsed)) {
+      localStorage.setItem(CLAVE_USUARIOS_REGISTRADOS, JSON.stringify(conAdmin));
+    }
+    return conAdmin;
+  } catch (error) {
+    return asegurarAdminPorDefecto([]);
   }
 }
 
-/**
- * Obtiene la sesión activa almacenada en localStorage.
- * @returns {Object|null}
- */
+function guardarUsuariosRegistrados(lista) {
+  const conAdmin = asegurarAdminPorDefecto(lista);
+  localStorage.setItem(CLAVE_USUARIOS_REGISTRADOS, JSON.stringify(conAdmin));
+}
+
 function obtenerSesionActiva() {
   try {
-    const raw = localStorage.getItem(CLAVE_SESION_ACTIVA);
+    const raw = sessionStorage.getItem(CLAVE_SESION_ACTIVA);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && parsed.usuario ? parsed : null;
-  } catch (_) {
+    const sesion = JSON.parse(raw);
+    if (!sesion || !sesion.usuario || !sesion.rol) return null;
+    return {
+      ...sesion,
+      vistasPermitidas: normalizarVistasPermitidas(sesion.vistasPermitidas, sesion.rol)
+    };
+  } catch (error) {
     return null;
   }
 }
 
-/**
- * Guarda la sesión activa en localStorage.
- * @param {Object} sesion
- */
-function guardarSesionActiva(sesion) {
-  try {
-    localStorage.setItem(CLAVE_SESION_ACTIVA, JSON.stringify(sesion));
-  } catch (_) {
-    // Ignorar errores de cuota de almacenamiento
+function establecerSesionActiva(sesion) {
+  if (!sesion) {
+    sessionStorage.removeItem(CLAVE_SESION_ACTIVA);
+    localStorage.removeItem(CLAVE_ROL_LEGADO);
+    return;
   }
+  const sesionNormalizada = {
+    usuario: sesion.usuario,
+    rol: sesion.rol,
+    vistasPermitidas: normalizarVistasPermitidas(sesion.vistasPermitidas, sesion.rol)
+  };
+  sessionStorage.setItem(CLAVE_SESION_ACTIVA, JSON.stringify(sesionNormalizada));
+  localStorage.setItem(CLAVE_ROL_LEGADO, sesionNormalizada.rol);
 }
 
-/**
- * Elimina la sesión activa en localStorage.
- */
-function limpiarSesionActiva() {
-  try {
-    localStorage.removeItem(CLAVE_SESION_ACTIVA);
-  } catch (_) {
-    // Ignorar errores de almacenamiento
-  }
+let sesionActual = obtenerSesionActiva();
+let rolActual = sesionActual ? sesionActual.rol : null;
+
+const pantallaLogin = document.getElementById('pantallaLogin');
+const formLoginClasico = document.getElementById('formLoginClasico');
+const inputUsuarioLogin = document.getElementById('inputUsuarioLogin');
+const inputClaveLogin = document.getElementById('inputClaveLogin');
+const mensajeErrorLogin = document.getElementById('mensajeErrorLogin');
+const btnCambiarRol = document.getElementById('btnCambiarRol');
+
+function esAdministrador() {
+  return rolActual === 'administrador';
 }
 
-/**
- * Marca que el usuario ya inició sesión en esta apertura del aplicativo.
- */
-function marcarAutenticadoEnApertura() {
-  autenticacionCompletadaEnSesion = true;
-  try {
-    sessionStorage.setItem(CLAVE_LOGIN_TESTEO_SESION, '1');
-  } catch (_) {
-    // Ignorar errores de sessionStorage
-  }
+function obtenerVistasPermitidasActuales() {
+  if (!sesionActual) return [];
+  return normalizarVistasPermitidas(sesionActual.vistasPermitidas, sesionActual.rol);
 }
 
-/**
- * Limpia la marca de inicio de sesión de la apertura actual.
- */
-function limpiarAutenticadoEnApertura() {
-  autenticacionCompletadaEnSesion = false;
-  try {
-    sessionStorage.removeItem(CLAVE_LOGIN_TESTEO_SESION);
-  } catch (_) {
-    // Ignorar errores de sessionStorage
+function tienePermisoVista(claveVista) {
+  if (!sesionActual) return false;
+  if (sesionActual.rol === 'administrador' && !Array.isArray(sesionActual.vistasPermitidas)) {
+    return true;
   }
+  const permitidas = obtenerVistasPermitidasActuales();
+  return permitidas.includes(claveVista);
 }
 
-/**
- * Indica si el usuario ya se autenticó en esta apertura del aplicativo.
- * @returns {boolean}
- */
-function yaAutenticadoEnApertura() {
-  if (autenticacionCompletadaEnSesion) return true;
-  try {
-    return sessionStorage.getItem(CLAVE_LOGIN_TESTEO_SESION) === '1';
-  } catch (_) {
-    return false;
-  }
-}
+function aplicarPermisosPorRol() {
+  const admin = esAdministrador();
 
-/**
- * Aplica los permisos de vista según el rol (usuario o administrador).
- * @param {string} rol
- */
-function aplicarPermisosPorRol(rol) {
-  const esAdmin = String(rol || '').toLowerCase() === 'administrador';
   const cajaRegistroAdmin = document.getElementById('cajaRegistroAdmin');
-  const panelGestionUsuarios = document.getElementById('panelGestionUsuariosAdmin');
-  const tarjetaPeligro = document.querySelector('.tarjeta-admin-peligro');
-
   if (cajaRegistroAdmin) {
-    cajaRegistroAdmin.style.display = esAdmin ? 'block' : 'none';
+    cajaRegistroAdmin.style.display = admin ? 'block' : 'none';
   }
+
+  const panelGestionUsuarios = document.getElementById('panelGestionUsuariosAdmin');
   if (panelGestionUsuarios) {
-    panelGestionUsuarios.style.display = esAdmin ? 'block' : 'none';
+    panelGestionUsuarios.style.display = admin ? 'block' : 'none';
   }
+
+  const tarjetaPeligro = document.querySelector('.tarjeta-admin-peligro');
   if (tarjetaPeligro) {
-    tarjetaPeligro.style.display = esAdmin ? 'block' : 'none';
+    tarjetaPeligro.style.display = admin ? 'block' : 'none';
+  }
+
+  if (typeof window.aplicarPermisosVentanasUI === 'function') {
+    window.aplicarPermisosVentanasUI();
+  }
+
+  if (typeof window.renderizarTablaStockInventario === 'function') {
+    window.renderizarTablaStockInventario();
+  }
+  if (typeof window.refrescarModuloProveedores === 'function') {
+    window.refrescarModuloProveedores();
+  }
+  if (typeof window.refrescarModuloAdmin === 'function') {
+    window.refrescarModuloAdmin();
   }
 }
 
-/**
- * Posiciona la aplicación en el Dashboard tras iniciar sesión y refresca sus datos.
- */
-function abrirDashboardAlIngresar() {
-  try {
-    if (typeof window.activarSeccion === 'function') {
-      window.activarSeccion(SECCION_INICIAL_LOGIN, TITULO_INICIAL_LOGIN, { abrirCrear: false });
-    } else {
-      document.querySelectorAll('.seccion').forEach(sec => sec.classList.remove('activa'));
-      const secDash = document.getElementById(SECCION_INICIAL_LOGIN);
-      if (secDash) secDash.classList.add('activa');
-
-      document.querySelectorAll('.btn-pestana').forEach(btn => {
-        btn.classList.toggle('activa', btn.dataset.seccion === SECCION_INICIAL_LOGIN);
-      });
-
-      const tituloEl = document.getElementById('tituloPantallaActual');
-      if (tituloEl) tituloEl.textContent = TITULO_INICIAL_LOGIN;
-    }
-  } catch (err) {
-    console.error('[Login] Error al activar Dashboard:', err);
-  }
-
-  try {
-    if (typeof window.refrescarModuloDashboard === 'function') {
-      window.refrescarModuloDashboard();
-    }
-  } catch (err) {
-    console.error('[Login] Error al refrescar Dashboard:', err);
-  }
-
-  try {
-    if (typeof window.refrescarModuloAdmin === 'function') {
-      window.refrescarModuloAdmin();
-    }
-  } catch (err) {
-    console.error('[Login] Error al refrescar Admin:', err);
-  }
-}
-
-/**
- * Oculta el modal de login y abre el Dashboard con la cuenta autenticada.
- * @param {Object} cuenta
- */
-function entrarAlSistemaConCuenta(cuenta) {
-  const pantallaLogin = document.getElementById('pantallaLogin');
-  const errorEl = document.getElementById('mensajeErrorLogin');
-
-  marcarAutenticadoEnApertura();
-  guardarSesionActiva({
-    usuario: cuenta.usuario,
-    rol: cuenta.rol || 'usuario',
-    horaIngreso: new Date().toLocaleString()
-  });
-
-  if (errorEl) errorEl.textContent = '';
-  if (pantallaLogin) {
-    pantallaLogin.classList.remove('visible');
-    pantallaLogin.style.display = 'none';
-  }
-  document.body.classList.remove('sin-scroll');
-
-  aplicarPermisosPorRol(cuenta.rol);
-  abrirDashboardAlIngresar();
-}
-
-/**
- * Muestra la pantalla de login y limpia la sesión activa.
- */
 function mostrarPantallaLogin() {
-  const pantallaLogin = document.getElementById('pantallaLogin');
-  const formLogin = document.getElementById('formLoginClasico');
-  const errorEl = document.getElementById('mensajeErrorLogin');
-
-  limpiarSesionActiva();
-  limpiarAutenticadoEnApertura();
-  if (formLogin) formLogin.reset();
-  if (errorEl) errorEl.textContent = '';
-
   if (pantallaLogin) {
-    pantallaLogin.style.display = 'flex';
     pantallaLogin.classList.add('visible');
   }
-  document.body.classList.add('sin-scroll');
+  if (inputUsuarioLogin) inputUsuarioLogin.value = '';
+  if (inputClaveLogin) inputClaveLogin.value = '';
+  if (mensajeErrorLogin) mensajeErrorLogin.textContent = '';
+  setTimeout(() => {
+    inputUsuarioLogin?.focus();
+  }, 50);
 }
 
-/**
- * Procesa el intento de inicio de sesión con los valores actuales del formulario.
- */
-function intentarInicioSesionDesdeFormulario() {
-  const inputUsuario = document.getElementById('inputUsuarioLogin');
-  const inputClave = document.getElementById('inputClaveLogin');
-  const errorEl = document.getElementById('mensajeErrorLogin');
-
-  const usuarioIngresado = normalizarUsuarioLogin(inputUsuario?.value);
-  const claveIngresada = String(inputClave?.value || '');
-  const cuentas = obtenerCuentasLogin();
-
-  if (!usuarioIngresado || !claveIngresada) {
-    if (errorEl) errorEl.textContent = 'Ingresa tu usuario y contraseña.';
-    return;
+function ocultarPantallaLogin() {
+  if (pantallaLogin) {
+    pantallaLogin.classList.remove('visible');
   }
-
-  const cuentaEncontrada = cuentas.find(
-    c => normalizarUsuarioLogin(c.usuario) === usuarioIngresado && String(c.clave || '') === claveIngresada
-  );
-
-  if (!cuentaEncontrada) {
-    if (errorEl) errorEl.textContent = 'Usuario o contraseña incorrectos.';
-    return;
-  }
-
-  entrarAlSistemaConCuenta(cuentaEncontrada);
 }
 
-document.addEventListener('DOMContentLoaded', function () {
-  obtenerCuentasLogin();
+function iniciarSesionConUsuario(registroUsuario) {
+  sesionActual = {
+    usuario: registroUsuario.usuario,
+    rol: registroUsuario.rol,
+    vistasPermitidas: normalizarVistasPermitidas(registroUsuario.vistasPermitidas, registroUsuario.rol)
+  };
+  rolActual = registroUsuario.rol;
+  establecerSesionActiva(sesionActual);
+  ocultarPantallaLogin();
+  aplicarPermisosPorRol();
 
-  const formLogin = document.getElementById('formLoginClasico');
-  const btnSubmitLogin = document.getElementById('btnSubmitLogin');
-  const btnCambiarRol = document.getElementById('btnCambiarRol');
-  const pantallaLogin = document.getElementById('pantallaLogin');
-
-  if (formLogin) {
-    formLogin.addEventListener('submit', function (evento) {
-      evento.preventDefault();
-      evento.stopPropagation();
-      intentarInicioSesionDesdeFormulario();
-    });
+  if (typeof window.irAPrimeraVistaPermitida === 'function') {
+    window.irAPrimeraVistaPermitida();
   }
+}
 
-  if (btnSubmitLogin) {
-    btnSubmitLogin.addEventListener('click', function (evento) {
-      if (!formLogin) {
-        evento.preventDefault();
-        intentarInicioSesionDesdeFormulario();
+if (formLoginClasico) {
+  formLoginClasico.addEventListener('submit', function (evento) {
+    evento.preventDefault();
+
+    const usuarioIngresado = (inputUsuarioLogin?.value || '').trim();
+    const claveIngresada = inputClaveLogin?.value || '';
+
+    if (!usuarioIngresado || !claveIngresada) {
+      if (mensajeErrorLogin) {
+        mensajeErrorLogin.textContent = 'Por favor ingresa usuario y contraseña.';
       }
-    });
-  }
-
-  if (btnCambiarRol) {
-    btnCambiarRol.addEventListener('click', function () {
-      mostrarPantallaLogin();
-    });
-  }
-
-  const sesionPrevia = obtenerSesionActiva();
-  const autenticadoEnEstaApertura = yaAutenticadoEnApertura();
-
-  if (EXIGIR_LOGIN_AL_ABRIR_APP && !autenticadoEnEstaApertura) {
-    mostrarPantallaLogin();
-    return;
-  }
-
-  if (sesionPrevia) {
-    if (pantallaLogin) {
-      pantallaLogin.classList.remove('visible');
-      pantallaLogin.style.display = 'none';
+      return;
     }
-    document.body.classList.remove('sin-scroll');
-    aplicarPermisosPorRol(sesionPrevia.rol);
-    abrirDashboardAlIngresar();
-  } else if (pantallaLogin && pantallaLogin.classList.contains('visible')) {
-    document.body.classList.add('sin-scroll');
-  }
-});
 
-window.ADMIN_PRINCIPAL_USUARIO = ADMIN_PRINCIPAL_USUARIO;
-window.ADMIN_PRINCIPAL_CLAVE = ADMIN_PRINCIPAL_CLAVE;
-window.obtenerCuentasLogin = obtenerCuentasLogin;
-window.guardarCuentasLogin = guardarCuentasLogin;
-window.obtenerSesionActiva = obtenerSesionActiva;
+    const usuarios = obtenerUsuariosRegistrados();
+    let encontrado = usuarios.find(
+      u => u.usuario.toLowerCase() === usuarioIngresado.toLowerCase() && u.clave === claveIngresada
+    );
+
+    if (
+      !encontrado &&
+      usuarioIngresado.toLowerCase() === USUARIO_ADMIN_DEFECTO.usuario.toLowerCase() &&
+      claveIngresada === USUARIO_ADMIN_DEFECTO.clave
+    ) {
+      encontrado = {
+        ...USUARIO_ADMIN_DEFECTO,
+        vistasPermitidas: [...TODAS_LAS_VISTAS]
+      };
+      guardarUsuariosRegistrados(usuarios);
+    }
+
+    if (!encontrado) {
+      if (mensajeErrorLogin) {
+        mensajeErrorLogin.textContent = 'Usuario o contraseña incorrectos.';
+      }
+      return;
+    }
+
+    if (mensajeErrorLogin) {
+      mensajeErrorLogin.textContent = '';
+    }
+    iniciarSesionConUsuario(encontrado);
+  });
+}
+
+if (btnCambiarRol) {
+  btnCambiarRol.addEventListener('click', function () {
+    sesionActual = null;
+    rolActual = null;
+    establecerSesionActiva(null);
+    if (typeof window.cerrarMenuLateral === 'function') {
+      window.cerrarMenuLateral();
+    }
+    mostrarPantallaLogin();
+  });
+}
+
+window.TODAS_LAS_VISTAS = TODAS_LAS_VISTAS;
+window.esAdministrador = esAdministrador;
+window.tienePermisoVista = tienePermisoVista;
+window.obtenerVistasPermitidasActuales = obtenerVistasPermitidasActuales;
+window.normalizarVistasPermitidas = normalizarVistasPermitidas;
+window.obtenerUsuariosRegistrados = obtenerUsuariosRegistrados;
+window.guardarUsuariosRegistrados = guardarUsuariosRegistrados;
 window.aplicarPermisosPorRol = aplicarPermisosPorRol;
-window.entrarAlSistemaConCuenta = entrarAlSistemaConCuenta;
-window.abrirDashboardAlIngresar = abrirDashboardAlIngresar;
-window.mostrarPantallaLogin = mostrarPantallaLogin;
+
+if (sesionActual) {
+  ocultarPantallaLogin();
+  aplicarPermisosPorRol();
+} else {
+  mostrarPantallaLogin();
+}

@@ -115,7 +115,7 @@
             </div>
           </div>
 
-          <!-- ESTACIÓN 03: CARGA DE PRODUCTOS (AQUÍ SE COLOCÓ EL BUSCADOR UNIFICADO) -->
+          <!-- ESTACIÓN 03: CARGA DE PRODUCTOS -->
           <div class="estacion-despacho">
             <div class="estacion-encabezado">
               <span class="codigo-estacion">ESTACIÓN 03</span>
@@ -355,7 +355,7 @@
         </div>
       </div>
 
-      <!-- BUSCADOR Y FILTROS POR ESTADO, DOMICILIARIO Y PROVEEDOR DEL HISTORIAL DE ÓRDENES (AQUÍ SE COLOCÓ EL FILTRO DE PROVEEDORES) -->
+      <!-- BUSCADOR Y FILTROS POR ESTADO, DOMICILIARIO Y PROVEEDOR DEL HISTORIAL DE ÓRDENES -->
       <div class="barra-filtros-inventario">
         <div class="campo-busqueda-inv">
           <label for="buscarOrden">Buscar orden por código, cliente, cédula, teléfono, ubicación o domiciliario:</label>
@@ -976,6 +976,22 @@
           <option value="administrador">Administrador (acceso completo)</option>
         </select>
 
+        <!-- PERMISOS DE VENTANAS CON BOTÓN CIRCULAR -->
+        <div id="cajaPermisosUsuario" class="caja-permisos-usuario">
+          <div class="encabezado-permisos-usuario">
+            <div>
+              <strong>Ventanas / Secciones permitidas:</strong>
+              <small class="ayuda-permisos-usuario">Activa (morado) o desactiva (gris) a qué ventanas puede entrar este usuario.</small>
+            </div>
+            <div class="acciones-rapidas-permisos">
+              <button type="button" class="btn-permiso-rapido" id="btnMarcarTodosPermisos">✓ Todas</button>
+              <button type="button" class="btn-permiso-rapido" id="btnLimpiarTodosPermisos">○ Ninguna</button>
+            </div>
+          </div>
+
+          <div id="listaPermisosVentanas" class="grilla-permisos-ventanas"></div>
+        </div>
+
         <button type="button" class="btn-accion" id="btnGuardarUsuarioAdmin">Guardar Usuario</button>
         <p id="mensajeRegistroAdmin" class="mensaje-error-login"></p>
       </div>
@@ -988,6 +1004,7 @@
             <tr>
               <th>Usuario</th>
               <th>Rol Actual</th>
+              <th>Ventanas Habilitadas</th>
               <th>Cambiar Rol</th>
               <th>Eliminar</th>
             </tr>
