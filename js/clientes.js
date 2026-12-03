@@ -1,298 +1,283 @@
-// ==========================================
-// MÓDULO DE CLIENTES REGISTRADOS E HISTORIAL
-// ==========================================
+// ============================================================================
+// MÓDULO DE CLIENTES REGISTRADOS: js/clientes.js
+// Consolida clientes a partir del historial de órdenes y alimenta el selector
+// desplegable de la Estación 01 en la mesa de despacho.
+// ============================================================================
 
-let clientesRegistrados = JSON.parse(localStorage.getItem('app_clientes')) || []; // Lista base de clientes guardados
-window.clientesRegistrados = clientesRegistrados;
+const CLAVE_ORDENES_CLIENTES = 'app_ordenes';
 
-const tablaClientesRegistrados = document.getElementById('tablaClientesRegistrados'); // Tabla en pestaña Clientes
-const inputBuscarClienteHistorial = document.getElementById('buscarClienteHistorial'); // Buscador en pestaña Clientes
-const inputBuscarClienteOrden = document.getElementById('buscarClienteOrden'); // Buscador rápido dentro de Crear Orden
-const selectClienteExistenteOrden = document.getElementById('selectClienteExistenteOrden'); // Selector rápido en Crear Orden
+const tablaClientesRegistrados = document.getElementById('tablaClientesRegistrados');
+const inputBuscarClienteHistorial = document.getElementById('buscarClienteHistorial');
 
-function guardarClientesRegistrados() { // Persiste clientes en localStorage
-    window.clientesRegistrados = clientesRegistrados;
-    localStorage.setItem('app_clientes', JSON.stringify(clientesRegistrados));
+const inputBuscarClienteOrden = document.getElementById('buscarClienteOrden');
+const listaDesplegableClientes = document.getElementById('listaDesplegableClientes');
+const selectClienteExistenteOrden = document.getElementById('selectClienteExistenteOrden');
+
+/**
+ * Obtiene el arreglo actual de órdenes desde memoria global o localStorage.
+ * @returns {Array<Object>}
+ */
+function obtenerOrdenesParaClientes() {
+  if (Array.isArray(window.ordenes)) {
+    return window.ordenes;
+  }
+  try {
+    const raw = localStorage.getItem(CLAVE_ORDENES_CLIENTES);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    return [];
+  }
 }
 
-function normalizarClaveCliente(cliente) { // Genera clave única por cédula o nombre+teléfono
-    const cedula = String(cliente?.cedula || '').trim().toLowerCase();
-    if (cedula) return `ced:${cedula}`;
+/**
+ * Agrupa y consolida la información de clientes a partir de las órdenes registradas.
+ * @returns {Array<Object>}
+ */
+function construirDirectorioClientes() {
+  const ordenesLista = obtenerOrdenesParaClientes();
+  const mapaClientes = new Map();
 
-    const nombre = String(cliente?.nombre || '').trim().toLowerCase();
-    const telefono = String(cliente?.telefono || '').trim().toLowerCase();
-    return `nom:${nombre}|tel:${telefono}`;
-}
+  ordenesLista.forEach(function (orden) {
+    const nombre = String(orden.clienteNombre || '').trim();
+    const cedula = String(orden.clienteCedula || '').trim();
+    const telefono = String(orden.clienteTelefono || '').trim();
+    const ubicacion = String(orden.clienteUbicacion || '').trim();
 
-function registrarOActualizarClienteDesdeOrden(datosCliente) { // Guarda o actualiza datos básicos del cliente al crear orden
-    if (!datosCliente || !String(datosCliente.nombre || '').trim()) return null;
+    if (!nombre && !cedula && !telefono) return;
 
-    const clienteLimpio = {
-        nombre: String(datosCliente.nombre || '').trim(),
-        cedula: String(datosCliente.cedula || '').trim(),
-        telefono: String(datosCliente.telefono || '').trim(),
-        ubicacion: String(datosCliente.ubicacion || '').trim()
+    const clave = cedula
+      ? `ced:${cedula.toLowerCase()}`
+      : `nom:${nombre.toLowerCase()}|tel:${telefono.toLowerCase()}`;
+
+    if (!mapaClientes.has(clave)) {
+      mapaClientes.set(clave, {
+        clave,
+        nombre: nombre || 'Cliente sin nombre',
+        cedula: cedula || '-',
+        telefono: telefono || '-',
+        ubicacion: ubicacion || '-',
+        ordenes: [],
+        totalGastadoUsd: 0,
+        productosSet: new Set()
+      });
+    }
+
+    const ficha = mapaClientes.get(clave);
+    if (nombre) ficha.nombre = nombre;
+    if (cedula) ficha.cedula = cedula;
+    if (telefono) ficha.telefono = telefono;
+    if (ubicacion) ficha.ubicacion = ubicacion;
+
+    ficha.ordenes.push(orden.codigo || 'ORD');
+
+    if (orden.estado !== 'Cancelada') {
+      ficha.totalGastadoUsd = Number(
+        (ficha.totalGastadoUsd + Number(orden.total || 0)).toFixed(2)
+      );
+    }
+
+    (orden.items || []).forEach(function (item) {
+      if (item.nombre) {
+        ficha.productosSet.add(`${item.nombre} (x${item.cantidad || 1})`);
+      }
+    });
+  });
+
+  return Array.from(mapaClientes.values()).map(function (ficha) {
+    return {
+      clave: ficha.clave,
+      nombre: ficha.nombre,
+      cedula: ficha.cedula,
+      telefono: ficha.telefono,
+      ubicacion: ficha.ubicacion,
+      ordenes: ficha.ordenes,
+      totalGastadoUsd: ficha.totalGastadoUsd,
+      productos: Array.from(ficha.productosSet)
     };
+  });
+}
 
-    const clave = normalizarClaveCliente(clienteLimpio);
-    const indiceExistente = clientesRegistrados.findIndex(c => normalizarClaveCliente(c) === clave);
+/**
+ * Autocompleta los campos de destino en la Estación 01 con los datos de un cliente.
+ * @param {Object} cliente
+ */
+function aplicarClienteAFormularioOrden(cliente) {
+  if (!cliente) return;
 
-    if (indiceExistente !== -1) {
-        clientesRegistrados[indiceExistente] = {
-            ...clientesRegistrados[indiceExistente],
-            nombre: clienteLimpio.nombre || clientesRegistrados[indiceExistente].nombre,
-            cedula: clienteLimpio.cedula || clientesRegistrados[indiceExistente].cedula,
-            telefono: clienteLimpio.telefono || clientesRegistrados[indiceExistente].telefono,
-            ubicacion: clienteLimpio.ubicacion || clientesRegistrados[indiceExistente].ubicacion
-        };
-    } else {
-        clientesRegistrados.unshift({
-            id: `cli_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-            ...clienteLimpio
-        });
+  const campoNombre = document.getElementById('ordClienteNombre');
+  const campoCedula = document.getElementById('ordClienteCedula');
+  const campoTelefono = document.getElementById('ordClienteTelefono');
+  const campoUbicacion = document.getElementById('ordClienteUbicacion');
+
+  if (campoNombre) campoNombre.value = cliente.nombre === 'Cliente sin nombre' ? '' : cliente.nombre;
+  if (campoCedula) campoCedula.value = cliente.cedula === '-' ? '' : cliente.cedula;
+  if (campoTelefono) campoTelefono.value = cliente.telefono === '-' ? '' : cliente.telefono;
+  if (campoUbicacion) campoUbicacion.value = cliente.ubicacion === '-' ? '' : cliente.ubicacion;
+
+  if (selectClienteExistenteOrden) {
+    selectClienteExistenteOrden.value = cliente.clave;
+  }
+  if (inputBuscarClienteOrden) {
+    inputBuscarClienteOrden.value = `${cliente.nombre} — ${cliente.cedula}`;
+  }
+}
+
+/**
+ * Sincroniza el selector oculto y el menú desplegable de clientes en la Estación 01.
+ * @param {string} [filtroTexto='']
+ * @param {boolean} [mostrarLista=false]
+ */
+function sincronizarSelectorClientesOrden(filtroTexto = '', mostrarLista = false) {
+  const clientes = construirDirectorioClientes();
+
+  if (selectClienteExistenteOrden) {
+    const valorActual = selectClienteExistenteOrden.value;
+    selectClienteExistenteOrden.innerHTML =
+      '<option value="">-- Selecciona un cliente registrado para autocompletar --</option>';
+
+    clientes.forEach(function (cli) {
+      const opt = document.createElement('option');
+      opt.value = cli.clave;
+      opt.textContent = `${cli.nombre} (${cli.cedula})`;
+      selectClienteExistenteOrden.appendChild(opt);
+    });
+
+    if (valorActual) {
+      selectClienteExistenteOrden.value = valorActual;
     }
+  }
 
-    guardarClientesRegistrados();
-    return clave;
-}
+  if (!listaDesplegableClientes) return;
+  const consulta = String(filtroTexto || '').trim().toLowerCase();
 
-function construirResumenClientesConOrdenes() { // Combina clientes guardados + órdenes para calcular pedidos, gasto y productos
-    const listaOrdenes = Array.isArray(window.ordenes)
-        ? window.ordenes
-        : (JSON.parse(localStorage.getItem('app_ordenes')) || []);
+  const filtrados = clientes.filter(function (cli) {
+    if (!consulta) return true;
+    return [cli.nombre, cli.cedula, cli.telefono, cli.ubicacion]
+      .join(' ')
+      .toLowerCase()
+      .includes(consulta);
+  });
 
-    const mapaClientes = new Map();
+  listaDesplegableClientes.innerHTML = '';
 
-    // Carga primero los clientes guardados explícitamente
-    clientesRegistrados.forEach(function (cli) {
-        const clave = normalizarClaveCliente(cli);
-        mapaClientes.set(clave, {
-            id: cli.id || clave,
-            clave: clave,
-            nombre: cli.nombre || '-',
-            cedula: cli.cedula || '-',
-            telefono: cli.telefono || '-',
-            ubicacion: cli.ubicacion || '-',
-            cantidadOrdenes: 0,
-            totalGastadoUsd: 0,
-            productosPedidosMap: new Map(),
-            ordenesCodigos: []
-        });
-    });
-
-    // Recorre las órdenes para acumular métricas (excluyendo órdenes canceladas del gasto y conteo activo)
-    listaOrdenes.forEach(function (ord) {
-        if (!ord || !ord.cliente) return;
-        const clave = normalizarClaveCliente(ord.cliente);
-
-        if (!mapaClientes.has(clave)) {
-            mapaClientes.set(clave, {
-                id: clave,
-                clave: clave,
-                nombre: ord.cliente.nombre || '-',
-                cedula: ord.cliente.cedula || '-',
-                telefono: ord.cliente.telefono || '-',
-                ubicacion: ord.cliente.ubicacion || '-',
-                cantidadOrdenes: 0,
-                totalGastadoUsd: 0,
-                productosPedidosMap: new Map(),
-                ordenesCodigos: []
-            });
-        }
-
-        const ficha = mapaClientes.get(clave);
-        ficha.nombre = ord.cliente.nombre || ficha.nombre;
-        ficha.cedula = ord.cliente.cedula || ficha.cedula;
-        ficha.telefono = ord.cliente.telefono || ficha.telefono;
-        ficha.ubicacion = ord.cliente.ubicacion || ficha.ubicacion;
-
-        if (ord.estado === 'Cancelada') return;
-
-        ficha.cantidadOrdenes += 1;
-        ficha.totalGastadoUsd = Number((ficha.totalGastadoUsd + Number(ord.total || 0)).toFixed(2));
-        if (ord.codigo) {
-            ficha.ordenesCodigos.push(ord.codigo);
-        }
-
-        (ord.items || []).forEach(function (item) {
-            const nombreProd = item.nombre || 'Producto';
-            const codigoProd = item.codigoId ? `[${item.codigoId}] ` : '';
-            const etiqueta = `${codigoProd}${nombreProd}`;
-            const cantActual = ficha.productosPedidosMap.get(etiqueta) || 0;
-            ficha.productosPedidosMap.set(etiqueta, cantActual + Number(item.cantidad || 0));
-        });
-    });
-
-    return Array.from(mapaClientes.values()).map(function (ficha) {
-        const productosLista = Array.from(ficha.productosPedidosMap.entries()).map(function ([prod, cant]) {
-            return { producto: prod, cantidad: cant };
-        });
-
-        return {
-            ...ficha,
-            productosPedidos: productosLista
-        };
-    });
-}
-
-function renderizarTablaClientes(filtroTexto) { // Renderiza historial de clientes en la pestaña Clientes Registrados
-    if (!tablaClientesRegistrados) return;
-    const consulta = String(filtroTexto || '').trim().toLowerCase();
-    tablaClientesRegistrados.innerHTML = '';
-
-    const clientesResumen = construirResumenClientesConOrdenes().filter(function (cli) {
-        if (!consulta) return true;
-        const textoProductos = cli.productosPedidos.map(p => `${p.producto} x${p.cantidad}`).join(' ');
-        const textoBuscable = [
-            cli.nombre,
-            cli.cedula,
-            cli.telefono,
-            cli.ubicacion,
-            cli.ordenesCodigos.join(' '),
-            textoProductos
-        ].join(' ').toLowerCase();
-
-        return textoBuscable.includes(consulta);
-    });
-
-    if (clientesResumen.length === 0) {
-        const filaVacia = document.createElement('tr');
-        filaVacia.innerHTML = '<td colspan="6" style="text-align:center;color:#666;">No hay clientes registrados que coincidan con la búsqueda.</td>';
-        tablaClientesRegistrados.appendChild(filaVacia);
-        return;
-    }
-
-    clientesResumen.forEach(function (cli) {
-        const fila = document.createElement('tr');
-
-        const tdCliente = document.createElement('td');
-        tdCliente.innerHTML = `
-            <strong>${cli.nombre}</strong><br>
-            Cédula: ${cli.cedula}<br>
-            Tel: ${cli.telefono}
-        `;
-
-        const tdUbicacion = document.createElement('td');
-        tdUbicacion.textContent = cli.ubicacion;
-
-        const tdOrdenes = document.createElement('td');
-        const codigosTexto = cli.ordenesCodigos.length > 0
-            ? `<br><small style="color:#555;">${cli.ordenesCodigos.join(', ')}</small>`
-            : '';
-        tdOrdenes.innerHTML = `<strong>${cli.cantidadOrdenes}</strong>${codigosTexto}`;
-
-        const tdGastado = document.createElement('td');
-        tdGastado.innerHTML = `<strong>$${Number(cli.totalGastadoUsd || 0).toFixed(2)}</strong>`;
-
-        const tdProductos = document.createElement('td');
-        if (cli.productosPedidos.length === 0) {
-            tdProductos.innerHTML = '<span style="color:#666;">Sin productos activos pedidos</span>';
-        } else {
-            tdProductos.innerHTML = cli.productosPedidos
-                .map(p => `• ${p.producto} <strong>(x${p.cantidad})</strong>`)
-                .join('<br>');
-        }
-
-        const tdAccion = document.createElement('td');
-        const btnUsarEnOrden = document.createElement('button');
-        btnUsarEnOrden.type = 'button';
-        btnUsarEnOrden.className = 'btn-accion';
-        btnUsarEnOrden.style.marginTop = '0';
-        btnUsarEnOrden.textContent = '➕ Nueva Orden';
-        btnUsarEnOrden.addEventListener('click', function () {
-            if (typeof window.abrirPestanaCrearOrdenConCliente === 'function') {
-                window.abrirPestanaCrearOrdenConCliente(cli);
-            }
-        });
-        tdAccion.appendChild(btnUsarEnOrden);
-
-        fila.appendChild(tdCliente);
-        fila.appendChild(tdUbicacion);
-        fila.appendChild(tdOrdenes);
-        fila.appendChild(tdGastado);
-        fila.appendChild(tdProductos);
-        fila.appendChild(tdAccion);
-
-        tablaClientesRegistrados.appendChild(fila);
-    });
-}
-
-function poblarSelectorClientesEnOrden(filtroTexto, clavePreseleccionada) { // Llena el selector rápido dentro de Crear Orden
-    if (!selectClienteExistenteOrden) return;
-    const consulta = String(filtroTexto || '').trim().toLowerCase();
-    const clientes = construirResumenClientesConOrdenes();
-
-    const filtrados = clientes.filter(function (cli) {
-        if (!consulta) return true;
-        return [cli.nombre, cli.cedula, cli.telefono, cli.ubicacion]
-            .join(' ')
-            .toLowerCase()
-            .includes(consulta);
-    });
-
-    selectClienteExistenteOrden.innerHTML = '';
-
-    const opcionVacia = document.createElement('option');
-    opcionVacia.value = '';
-    opcionVacia.textContent = filtrados.length > 0
-        ? '-- Selecciona un cliente registrado para autocompletar --'
-        : '-- Sin coincidencias (puedes escribir un cliente nuevo abajo) --';
-    selectClienteExistenteOrden.appendChild(opcionVacia);
-
+  if (filtrados.length === 0) {
+    const vacia = document.createElement('div');
+    vacia.className = 'opcion-cliente-vacia';
+    vacia.textContent = 'No se encontraron clientes registrados con ese criterio.';
+    listaDesplegableClientes.appendChild(vacia);
+  } else {
     filtrados.forEach(function (cli) {
-        const opcion = document.createElement('option');
-        opcion.value = cli.clave;
-        opcion.textContent = `${cli.nombre} | Cédula: ${cli.cedula} | Tel: ${cli.telefono} (${cli.cantidadOrdenes} ord. — $${cli.totalGastadoUsd.toFixed(2)})`;
-        if (clavePreseleccionada && clavePreseleccionada === cli.clave) {
-            opcion.selected = true;
-        }
-        selectClienteExistenteOrden.appendChild(opcion);
+      const opcion = document.createElement('div');
+      opcion.className = 'opcion-cliente-combo';
+      opcion.setAttribute('role', 'option');
+      opcion.innerHTML = `
+        <strong>${cli.nombre}</strong> — ${cli.cedula}
+        <small>Tel: ${cli.telefono} · ${cli.ubicacion}</small>
+      `;
+      opcion.addEventListener('click', function () {
+        aplicarClienteAFormularioOrden(cli);
+        listaDesplegableClientes.classList.remove('visible');
+      });
+      listaDesplegableClientes.appendChild(opcion);
     });
+  }
+
+  if (mostrarLista) {
+    listaDesplegableClientes.classList.add('visible');
+  }
 }
 
-function aplicarDatosClienteAFormularioOrden(claveCliente) { // Rellena automáticamente los campos del cliente en Crear Orden
-    const inputNombre = document.getElementById('ordClienteNombre');
-    const inputCedula = document.getElementById('ordClienteCedula');
-    const inputTelefono = document.getElementById('ordClienteTelefono');
-    const inputUbicacion = document.getElementById('ordClienteUbicacion');
+/**
+ * Renderiza la tabla de clientes registrados filtrada por búsqueda.
+ */
+function renderizarClientesRegistrados() {
+  const clientes = construirDirectorioClientes();
+  sincronizarSelectorClientesOrden(inputBuscarClienteOrden ? inputBuscarClienteOrden.value : '', false);
 
-    if (!claveCliente) return;
+  if (!tablaClientesRegistrados) return;
+  const consulta = String(inputBuscarClienteHistorial?.value || '').trim().toLowerCase();
 
-    const clientes = construirResumenClientesConOrdenes();
-    const encontrado = clientes.find(c => c.clave === claveCliente);
-    if (!encontrado) return;
+  const filtrados = clientes.filter(function (cli) {
+    if (!consulta) return true;
+    const texto = [
+      cli.nombre,
+      cli.cedula,
+      cli.telefono,
+      cli.ubicacion,
+      cli.ordenes.join(' '),
+      cli.productos.join(' ')
+    ]
+      .join(' ')
+      .toLowerCase();
+    return texto.includes(consulta);
+  });
 
-    if (inputNombre) inputNombre.value = encontrado.nombre && encontrado.nombre !== '-' ? encontrado.nombre : '';
-    if (inputCedula) inputCedula.value = encontrado.cedula && encontrado.cedula !== '-' ? encontrado.cedula : '';
-    if (inputTelefono) inputTelefono.value = encontrado.telefono && encontrado.telefono !== '-' ? encontrado.telefono : '';
-    if (inputUbicacion) inputUbicacion.value = encontrado.ubicacion && encontrado.ubicacion !== '-' ? encontrado.ubicacion : '';
+  tablaClientesRegistrados.innerHTML = '';
+
+  if (filtrados.length === 0) {
+    tablaClientesRegistrados.innerHTML =
+      '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No hay clientes registrados que coincidan con la búsqueda.</td></tr>';
+    return;
+  }
+
+  filtrados.forEach(function (cli) {
+    const fila = document.createElement('tr');
+
+    fila.innerHTML = `
+      <td><strong>${cli.nombre}</strong><br><small style="color:#a5b4fc;">CI/RIF: ${cli.cedula}</small><br><small style="color:#94a3b8;">Tel: ${cli.telefono}</small></td>
+      <td>${cli.ubicacion}</td>
+      <td><strong>${cli.ordenes.length}</strong><br><small style="color:#94a3b8;">${cli.ordenes.join(', ')}</small></td>
+      <td><strong>$${Number(cli.totalGastadoUsd || 0).toFixed(2)}</strong></td>
+      <td>${cli.productos.length > 0 ? cli.productos.join(', ') : '-'}</td>
+    `;
+
+    const tdAccion = document.createElement('td');
+    const btnNuevaOrden = document.createElement('button');
+    btnNuevaOrden.type = 'button';
+    btnNuevaOrden.className = 'btn-secundario';
+    btnNuevaOrden.textContent = '🚚 Nueva Orden';
+    btnNuevaOrden.addEventListener('click', function () {
+      if (typeof activarSeccion === 'function') {
+        activarSeccion('secOrdenes', {
+          abrirCrearOrden: true,
+          titulo: '➕ Crear Órdenes'
+        });
+      }
+      aplicarClienteAFormularioOrden(cli);
+    });
+
+    tdAccion.appendChild(btnNuevaOrden);
+    fila.appendChild(tdAccion);
+    tablaClientesRegistrados.appendChild(fila);
+  });
 }
 
 if (inputBuscarClienteHistorial) {
-    inputBuscarClienteHistorial.addEventListener('input', function () {
-        renderizarTablaClientes(inputBuscarClienteHistorial.value);
-    });
+  inputBuscarClienteHistorial.addEventListener('input', renderizarClientesRegistrados);
 }
 
 if (inputBuscarClienteOrden) {
-    inputBuscarClienteOrden.addEventListener('input', function () {
-        poblarSelectorClientesEnOrden(inputBuscarClienteOrden.value);
-    });
+  inputBuscarClienteOrden.addEventListener('focus', function () {
+    sincronizarSelectorClientesOrden(inputBuscarClienteOrden.value, true);
+  });
+
+  inputBuscarClienteOrden.addEventListener('input', function () {
+    sincronizarSelectorClientesOrden(inputBuscarClienteOrden.value, true);
+  });
 }
 
-if (selectClienteExistenteOrden) {
-    selectClienteExistenteOrden.addEventListener('change', function () {
-        aplicarDatosClienteAFormularioOrden(selectClienteExistenteOrden.value);
-    });
-}
+document.addEventListener('click', function (evento) {
+  if (!listaDesplegableClientes || !inputBuscarClienteOrden) return;
+  const clicDentro =
+    evento.target === inputBuscarClienteOrden ||
+    listaDesplegableClientes.contains(evento.target);
 
-window.registrarOActualizarClienteDesdeOrden = registrarOActualizarClienteDesdeOrden;
-window.refrescarModuloClientes = function (clavePreseleccionada) {
-    renderizarTablaClientes(inputBuscarClienteHistorial ? inputBuscarClienteHistorial.value : '');
-    poblarSelectorClientesEnOrden(inputBuscarClienteOrden ? inputBuscarClienteOrden.value : '', clavePreseleccionada);
-    if (clavePreseleccionada) {
-        aplicarDatosClienteAFormularioOrden(clavePreseleccionada);
-    }
-};
+  if (!clicDentro) {
+    listaDesplegableClientes.classList.remove('visible');
+  }
+});
 
-window.refrescarModuloClientes();
+window.refrescarModuloClientes = renderizarClientesRegistrados;
+window.aplicarClienteAFormularioOrden = aplicarClienteAFormularioOrden;
+renderizarClientesRegistrados();

@@ -1,9 +1,12 @@
 // ============================================================================
-// MÓDULO DE DASHBOARD FINANCIERO: dashboard.js
+// MÓDULO DASHBOARD FINANCIERO: js/dashboard.js
+// Calcula ingresos en divisas ($) y bolívares (Bs.), conversión con tasa manual
+// y el historial de órdenes entregadas filtrado por período o fecha.
 // ============================================================================
 
-const CLAVE_FACTURAS = 'app_facturas'; // Clave de ingresos de órdenes entregadas en localStorage
-const CLAVE_TASA_CAMBIO = 'app_tasa_cambio'; // Clave de tasa de referencia en localStorage
+const CLAVE_ORDENES_DASHBOARD = 'app_ordenes';
+const CLAVE_TASA_DASHBOARD = 'app_tasa_cambio';
+const METODOS_DIVISAS_DASHBOARD = ['Dólares', 'Zelle', 'Binance'];
 
 const inputTasaCambio = document.getElementById('dashTasaCambio');
 const btnGuardarTasa = document.getElementById('btnGuardarTasa');
@@ -11,341 +14,328 @@ const elTotalDivisas = document.getElementById('dashTotalDivisas');
 const elTotalBolivares = document.getElementById('dashTotalBolivares');
 const elAlCambioDolares = document.getElementById('dashAlCambioDolares');
 const elTotalGeneralUsd = document.getElementById('dashTotalGeneralUsd');
+
 const inputFechaDashboard = document.getElementById('filtroFechaDashboard');
 const btnLimpiarFechaDashboard = document.getElementById('btnLimpiarFechaDashboard');
 const selectPeriodoDashboard = document.getElementById('filtroPeriodoDashboard');
 const elResumenPeriodoDashboard = document.getElementById('resumenPeriodoDashboard');
-const elTablaHistorialDashboard = document.getElementById('tablaHistorialDashboard');
+const tablaHistorialDashboard = document.getElementById('tablaHistorialDashboard');
 
-function obtenerTasaGuardada() {
-    try {
-        const raw = localStorage.getItem(CLAVE_TASA_CAMBIO);
-        const tasa = Number(String(raw ?? '').replace(',', '.').trim());
-        if (Number.isFinite(tasa) && tasa > 0) {
-            return tasa;
-        }
-    } catch (error) {
-        console.error('Error al leer la tasa de cambio desde localStorage:', error);
+/**
+ * Lee y normaliza el historial de órdenes desde memoria o localStorage.
+ * @returns {Array<Object>}
+ */
+function leerOrdenesDashboard() {
+  if (Array.isArray(window.ordenes)) {
+    return window.ordenes;
+  }
+  try {
+    const raw = localStorage.getItem(CLAVE_ORDENES_DASHBOARD);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+/**
+ * Obtiene la tasa de referencia manual (Bs. por cada $1) almacenada en localStorage.
+ * @returns {number}
+ */
+function obtenerTasaGuardadaDashboard() {
+  const raw = localStorage.getItem(CLAVE_TASA_DASHBOARD);
+  const valor = Number(String(raw ?? '').replace(',', '.').trim());
+  return Number.isFinite(valor) && valor > 0 ? valor : 1.0;
+}
+
+/**
+ * Guarda la tasa manual ingresada en el Dashboard y recalcula totales.
+ * @param {boolean} [mostrarAviso=true]
+ * @returns {boolean}
+ */
+function guardarTasaDashboard(mostrarAviso = true) {
+  if (!inputTasaCambio) return false;
+  const valor = Number(String(inputTasaCambio.value).replace(',', '.').trim());
+  if (!Number.isFinite(valor) || valor <= 0) {
+    if (mostrarAviso) {
+      alert('Ingresa una tasa de cambio válida mayor que 0.');
     }
-    return 1.0;
+    return false;
+  }
+
+  const tasaNormalizada = Number(valor.toFixed(2));
+  localStorage.setItem(CLAVE_TASA_DASHBOARD, tasaNormalizada.toFixed(2));
+  inputTasaCambio.value = tasaNormalizada.toFixed(2);
+  renderizarDashboard();
+
+  if (mostrarAviso) {
+    alert(`Tasa de referencia guardada: ${tasaNormalizada.toFixed(2)} Bs. por cada $1.`);
+  }
+  return true;
 }
 
-function guardarTasaEnLocalStorage(nuevaTasa) {
-    try {
-        localStorage.setItem(CLAVE_TASA_CAMBIO, String(nuevaTasa));
-        return true;
-    } catch (error) {
-        console.error('Error al guardar la tasa de cambio en localStorage:', error);
-        return false;
+/**
+ * Intenta convertir un texto de fecha/hora a una instancia Date válida.
+ * @param {string} valorFecha
+ * @returns {Date|null}
+ */
+function parsearFechaOrdenDashboard(valorFecha) {
+  if (!valorFecha) return null;
+  const directa = new Date(valorFecha);
+  if (!Number.isNaN(directa.getTime())) {
+    return directa;
+  }
+
+  const partes = String(valorFecha).trim().split(/[,\s]+/);
+  if (partes.length >= 1 && partes[0].includes('/')) {
+    const p = partes[0].split('/');
+    if (p.length === 3) {
+      const dia = parseInt(p[0], 10);
+      const mes = parseInt(p[1], 10) - 1;
+      const anio = parseInt(p[2], 10);
+      const reconstruida = new Date(anio, mes, dia);
+      if (!Number.isNaN(reconstruida.getTime())) {
+        return reconstruida;
+      }
     }
+  }
+  return null;
 }
 
-function obtenerFacturasDesdeLocalStorage() {
-    try {
-        const raw = localStorage.getItem(CLAVE_FACTURAS);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-        console.error('Error al leer app_facturas desde localStorage:', error);
-        return [];
-    }
+/**
+ * Formatea una fecha como clave YYYY-MM-DD en hora local.
+ * @param {Date} fecha
+ * @returns {string}
+ */
+function formatearClaveDiaLocal(fecha) {
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-function parsearMonto(valor) {
-    if (typeof valor === 'number') {
-        return Number.isFinite(valor) ? valor : 0;
-    }
-    const limpio = String(valor ?? '')
-        .replace(/[^0-9,.-]/g, '')
-        .replace(',', '.');
-    const num = Number(limpio);
-    return Number.isFinite(num) ? num : 0;
-}
+/**
+ * Filtra las órdenes entregadas según una fecha exacta o un período predefinido.
+ * @param {Array<Object>} ordenesEntregadas
+ * @returns {Array<Object>}
+ */
+function filtrarOrdenesEntregadasDashboard(ordenesEntregadas) {
+  const fechaExacta = inputFechaDashboard ? String(inputFechaDashboard.value || '').trim() : '';
+  const periodo = selectPeriodoDashboard ? selectPeriodoDashboard.value : 'todo';
 
-function obtenerTimestampFactura(factura) {
-    if (factura && typeof factura.timestamp === 'number' && Number.isFinite(factura.timestamp)) {
-        return factura.timestamp;
-    }
-    if (factura && factura.fecha) {
-        const parsed = Date.parse(factura.fecha);
-        if (!Number.isNaN(parsed)) return parsed;
-    }
-    return Date.now();
-}
+  if (fechaExacta) {
+    return ordenesEntregadas.filter(function (orden) {
+      const fechaObj = parsearFechaOrdenDashboard(orden.fechaEntrega || orden.fecha);
+      return fechaObj ? formatearClaveDiaLocal(fechaObj) === fechaExacta : false;
+    });
+  }
 
-function formatearFechaISO(fechaObj) {
-    const anio = fechaObj.getFullYear();
-    const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
-    const dia = String(fechaObj.getDate()).padStart(2, '0');
-    return `${anio}-${mes}-${dia}`;
-}
+  if (periodo === 'todo') {
+    return ordenesEntregadas;
+  }
 
-function coincideConFechaCalendario(factura, fechaISOSeleccionada) {
-    if (!fechaISOSeleccionada) return true;
-    const fechaItem = new Date(obtenerTimestampFactura(factura));
-    return formatearFechaISO(fechaItem) === fechaISOSeleccionada;
-}
+  const ahora = new Date();
+  const claveHoy = formatearClaveDiaLocal(ahora);
+  const inicioHoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
 
-function estaDentroDePeriodo(factura, periodo) {
-    if (!periodo || periodo === 'todo') return true;
-
-    const ts = obtenerTimestampFactura(factura);
-    const fechaItem = new Date(ts);
-    const ahora = new Date();
+  return ordenesEntregadas.filter(function (orden) {
+    const fechaObj = parsearFechaOrdenDashboard(orden.fechaEntrega || orden.fecha);
+    if (!fechaObj) return false;
 
     if (periodo === 'dia') {
-        return (
-            fechaItem.getFullYear() === ahora.getFullYear() &&
-            fechaItem.getMonth() === ahora.getMonth() &&
-            fechaItem.getDate() === ahora.getDate()
-        );
-    }
-
-    if (periodo === 'ano') {
-        return fechaItem.getFullYear() === ahora.getFullYear();
-    }
-
-    if (periodo === 'mes') {
-        return (
-            fechaItem.getFullYear() === ahora.getFullYear() &&
-            fechaItem.getMonth() === ahora.getMonth()
-        );
+      return formatearClaveDiaLocal(fechaObj) === claveHoy;
     }
 
     if (periodo === 'semana') {
-        const inicioSemana = new Date(ahora);
-        const diaSemana = ahora.getDay();
-        const diffLunes = diaSemana === 0 ? 6 : diaSemana - 1;
-        inicioSemana.setDate(ahora.getDate() - diffLunes);
-        inicioSemana.setHours(0, 0, 0, 0);
-        return ts >= inicioSemana.getTime();
+      const diaSemana = (inicioHoy.getDay() + 6) % 7;
+      const inicioSemana = new Date(inicioHoy);
+      inicioSemana.setDate(inicioHoy.getDate() - diaSemana);
+      return fechaObj >= inicioSemana;
+    }
+
+    if (periodo === 'mes') {
+      return (
+        fechaObj.getFullYear() === ahora.getFullYear() &&
+        fechaObj.getMonth() === ahora.getMonth()
+      );
+    }
+
+    if (periodo === 'ano') {
+      return fechaObj.getFullYear() === ahora.getFullYear();
     }
 
     return true;
+  });
 }
 
-function resumirArregloFacturas(listaFacturas) {
-    let totalDivisasUsd = 0;
-    let totalBolivares = 0;
+/**
+ * Calcula los totales en divisas, bolívares y equivalencia en USD para un conjunto de órdenes.
+ * @param {Array<Object>} listaOrdenes
+ * @param {number} tasaReferencia
+ * @returns {Object}
+ */
+function calcularMetricasDashboard(listaOrdenes, tasaReferencia) {
+  let totalDivisas = 0;
+  let totalBolivares = 0;
+  let bolivaresConvertidosUsd = 0;
 
-    listaFacturas.forEach(function (factura) {
-        if (!factura || typeof factura !== 'object') return;
+  listaOrdenes.forEach(function (orden) {
+    const metodo = String(orden.metodoPago || '').trim();
+    const totalBase = Number(orden.total || 0);
 
-        if (factura.totalUsd !== undefined || factura.montoDivisas !== undefined) {
-            totalDivisasUsd += parsearMonto(factura.totalUsd ?? factura.montoDivisas);
-        }
-        if (factura.totalBs !== undefined || factura.montoBolivares !== undefined) {
-            totalBolivares += parsearMonto(factura.totalBs ?? factura.montoBolivares);
-        }
+    if (METODOS_DIVISAS_DASHBOARD.includes(metodo)) {
+      const montoUsd = Number.isFinite(Number(orden.montoRecaudadoUsd))
+        ? Number(orden.montoRecaudadoUsd)
+        : totalBase;
+      totalDivisas += montoUsd;
+    } else {
+      const tasaAplicada = Number(orden.tasaAplicada) > 0
+        ? Number(orden.tasaAplicada)
+        : tasaReferencia;
+      const montoBs = Number.isFinite(Number(orden.montoRecaudadoBs))
+        ? Number(orden.montoRecaudadoBs)
+        : Number((totalBase * tasaAplicada).toFixed(2));
 
-        const montoPrincipal = parsearMonto(
-            factura.total ?? factura.monto ?? factura.montoTotal ?? factura.subtotal ?? 0
-        );
-        const etiquetaMoneda = String(
-            factura.moneda ?? factura.tipoMoneda ?? factura.divisa ?? factura.currency ?? ''
-        ).trim().toUpperCase();
-
-        if (montoPrincipal > 0 && factura.totalUsd === undefined && factura.totalBs === undefined) {
-            if (etiquetaMoneda === 'BS' || etiquetaMoneda === 'VES' || etiquetaMoneda.includes('BS')) {
-                totalBolivares += montoPrincipal;
-            } else if (etiquetaMoneda === 'USD' || etiquetaMoneda === 'DIVISAS' || etiquetaMoneda === '$' || etiquetaMoneda.includes('USD')) {
-                totalDivisasUsd += montoPrincipal;
-            }
-        }
-    });
-
-    return {
-        totalDivisasUsd: Number(totalDivisasUsd.toFixed(2)),
-        totalBolivares: Number(totalBolivares.toFixed(2))
-    };
-}
-
-function renderizarHistorialPeriodoDashboard(facturas, periodo, tasa, fechaCalendario) {
-    const filtradas = fechaCalendario
-        ? facturas.filter(f => coincideConFechaCalendario(f, fechaCalendario))
-        : facturas.filter(f => estaDentroDePeriodo(f, periodo));
-
-    const resumenPeriodo = resumirArregloFacturas(filtradas);
-    const equivPeriodoUsd = tasa > 0 ? resumenPeriodo.totalBolivares / tasa : 0;
-    const cantidadOrdenes = filtradas.length;
-
-    if (elResumenPeriodoDashboard) {
-        const etiquetaFiltro = fechaCalendario
-            ? `el día <strong>${fechaCalendario}</strong>`
-            : 'el período seleccionado';
-        elResumenPeriodoDashboard.innerHTML =
-            `Órdenes entregadas en ${etiquetaFiltro}: <strong>${cantidadOrdenes}</strong> | ` +
-            `Recaudado: <strong>${resumenPeriodo.totalDivisasUsd.toFixed(2)}$</strong> en divisas + ` +
-            `<strong>${resumenPeriodo.totalBolivares.toFixed(2)} Bs</strong> ` +
-            `(<strong>${equivPeriodoUsd.toFixed(2)}$</strong> al cambio)`;
+      totalBolivares += montoBs;
+      bolivaresConvertidosUsd += tasaAplicada > 0 ? montoBs / tasaAplicada : 0;
     }
+  });
 
-    if (!elTablaHistorialDashboard) return;
-    elTablaHistorialDashboard.innerHTML = '';
+  const totalGeneralUsd = totalDivisas + bolivaresConvertidosUsd;
 
-    if (filtradas.length === 0) {
-        const filaVacia = document.createElement('tr');
-        filaVacia.innerHTML = '<td colspan="7" style="text-align:center;color:#666;">No hay órdenes entregadas registradas en esta fecha o período.</td>';
-        elTablaHistorialDashboard.appendChild(filaVacia);
-        return;
-    }
-
-    filtradas.slice().reverse().forEach(function (fact) {
-        const fila = document.createElement('tr');
-        const esBs = fact.moneda === 'BS' || (fact.totalBs !== undefined && Number(fact.totalBs) > 0);
-        const montoMostrar = esBs
-            ? `<strong>${parsearMonto(fact.totalBs ?? fact.monto).toFixed(2)} Bs</strong>`
-            : `<strong>${parsearMonto(fact.totalUsd ?? fact.monto).toFixed(2)}$</strong>`;
-        const tasaMostrar = fact.tasaAplicada ? `${Number(fact.tasaAplicada).toFixed(2)} Bs/$` : '-';
-
-        const tdFecha = document.createElement('td');
-        tdFecha.textContent = fact.fecha || '-';
-
-        const tdOrden = document.createElement('td');
-        tdOrden.textContent = fact.codigo || fact.id || '-';
-
-        const tdCliente = document.createElement('td');
-        tdCliente.textContent = fact.cliente || '-';
-
-        const tdMetodo = document.createElement('td');
-        tdMetodo.textContent = fact.metodoPago || '-';
-
-        const tdTasa = document.createElement('td');
-        tdTasa.textContent = tasaMostrar;
-
-        const tdMonto = document.createElement('td');
-        tdMonto.innerHTML = montoMostrar;
-
-        const tdComp = document.createElement('td');
-        if (fact.comprobante) {
-            const mini = document.createElement('img');
-            mini.src = fact.comprobante;
-            mini.alt = `Comprobante ${fact.codigo || ''}`;
-            mini.title = 'Clic para ampliar comprobante';
-            mini.className = 'miniatura-tabla';
-            mini.addEventListener('click', function () {
-                if (typeof abrirImagenGrande === 'function') {
-                    abrirImagenGrande(fact.comprobante, `Comprobante ${fact.codigo || ''}`);
-                }
-            });
-            tdComp.appendChild(mini);
-        } else {
-            tdComp.textContent = '-';
-        }
-
-        fila.appendChild(tdFecha);
-        fila.appendChild(tdOrden);
-        fila.appendChild(tdCliente);
-        fila.appendChild(tdMetodo);
-        fila.appendChild(tdTasa);
-        fila.appendChild(tdMonto);
-        fila.appendChild(tdComp);
-
-        elTablaHistorialDashboard.appendChild(fila);
-    });
+  return {
+    totalDivisas: Number(totalDivisas.toFixed(2)),
+    totalBolivares: Number(totalBolivares.toFixed(2)),
+    bolivaresConvertidosUsd: Number(bolivaresConvertidosUsd.toFixed(2)),
+    totalGeneralUsd: Number(totalGeneralUsd.toFixed(2))
+  };
 }
 
-function sincronizarInputTasa() {
-    if (!inputTasaCambio) return;
-    const tasaActual = obtenerTasaGuardada();
-    inputTasaCambio.value = tasaActual.toFixed(2);
-}
-
+/**
+ * Renderiza tarjetas KPI, resumen del período y tabla de historial de entregas.
+ */
 function renderizarDashboard() {
-    const tasa = obtenerTasaGuardada();
-    const facturas = obtenerFacturasDesdeLocalStorage();
-    const { totalDivisasUsd, totalBolivares } = resumirArregloFacturas(facturas);
+  const tasaReferencia = obtenerTasaGuardadaDashboard();
+  if (inputTasaCambio && document.activeElement !== inputTasaCambio) {
+    inputTasaCambio.value = tasaReferencia.toFixed(2);
+  }
 
-    const equivalenteDolares = tasa > 0 ? totalBolivares / tasa : 0;
-    const totalGeneralUsd = totalDivisasUsd + equivalenteDolares;
+  const tieneFechaActiva = Boolean(inputFechaDashboard && inputFechaDashboard.value);
+  if (btnLimpiarFechaDashboard) {
+    btnLimpiarFechaDashboard.style.display = tieneFechaActiva ? 'inline-block' : 'none';
+  }
+  if (selectPeriodoDashboard) {
+    selectPeriodoDashboard.disabled = tieneFechaActiva;
+  }
 
-    if (inputTasaCambio && document.activeElement !== inputTasaCambio) {
-        inputTasaCambio.value = tasa.toFixed(2);
-    }
-    if (elTotalDivisas) {
-        elTotalDivisas.textContent = `${totalDivisasUsd.toFixed(2)}$`;
-    }
-    if (elTotalBolivares) {
-        elTotalBolivares.textContent = `${totalBolivares.toFixed(2)} Bs`;
-    }
-    if (elAlCambioDolares) {
-        elAlCambioDolares.textContent = `${equivalenteDolares.toFixed(2)}$`;
-    }
-    if (elTotalGeneralUsd) {
-        elTotalGeneralUsd.textContent = `${totalGeneralUsd.toFixed(2)}$`;
+  const todasLasOrdenes = leerOrdenesDashboard();
+  const entregadas = todasLasOrdenes.filter(o => o.estado === 'Entregada');
+  const filtradas = filtrarOrdenesEntregadasDashboard(entregadas);
+  const metricas = calcularMetricasDashboard(filtradas, tasaReferencia);
+
+  if (elTotalDivisas) {
+    elTotalDivisas.textContent = `${metricas.totalDivisas.toFixed(2)}$`;
+  }
+  if (elTotalBolivares) {
+    elTotalBolivares.textContent = `${metricas.totalBolivares.toFixed(2)} Bs`;
+  }
+  if (elAlCambioDolares) {
+    elAlCambioDolares.textContent = `${metricas.bolivaresConvertidosUsd.toFixed(2)}$`;
+  }
+  if (elTotalGeneralUsd) {
+    elTotalGeneralUsd.textContent = `${metricas.totalGeneralUsd.toFixed(2)}$`;
+  }
+
+  if (elResumenPeriodoDashboard) {
+    elResumenPeriodoDashboard.innerHTML =
+      `Órdenes entregadas en el filtro: <strong>${filtradas.length}</strong> | ` +
+      `Recaudado: <strong>${metricas.totalDivisas.toFixed(2)}$</strong> en divisas + ` +
+      `<strong>${metricas.totalBolivares.toFixed(2)} Bs</strong> ` +
+      `(<strong>${metricas.bolivaresConvertidosUsd.toFixed(2)}$</strong> al cambio)`;
+  }
+
+  if (!tablaHistorialDashboard) return;
+  tablaHistorialDashboard.innerHTML = '';
+
+  if (filtradas.length === 0) {
+    tablaHistorialDashboard.innerHTML =
+      '<tr><td colspan="7" style="text-align:center;color:#94a3b8;">No hay órdenes entregadas que coincidan con el filtro seleccionado.</td></tr>';
+    return;
+  }
+
+  filtradas.forEach(function (orden) {
+    const fila = document.createElement('tr');
+    const metodo = orden.metodoPago || 'No especificado';
+    const esDivisa = METODOS_DIVISAS_DASHBOARD.includes(metodo);
+    const tasaAplicada = Number(orden.tasaAplicada) > 0 ? Number(orden.tasaAplicada) : tasaReferencia;
+
+    const montoTexto = esDivisa
+      ? `<strong>$${Number(orden.montoRecaudadoUsd ?? orden.total ?? 0).toFixed(2)}</strong>`
+      : `<strong>${Number(orden.montoRecaudadoBs ?? 0).toFixed(2)} Bs</strong><br><small style="color:#93c5fd;">(~$${(Number(orden.montoRecaudadoBs ?? 0) / tasaAplicada).toFixed(2)})</small>`;
+
+    const tasaTexto = esDivisa ? 'N/A (Divisa)' : `${tasaAplicada.toFixed(2)} Bs/$`;
+
+    fila.innerHTML = `
+      <td>${orden.fechaEntrega || orden.fecha || '-'}</td>
+      <td><strong>${orden.codigo || '-'}</strong></td>
+      <td>${orden.clienteNombre || '-'}</td>
+      <td>${metodo}</td>
+      <td>${tasaTexto}</td>
+      <td>${montoTexto}</td>
+    `;
+
+    const tdComprobante = document.createElement('td');
+    if (orden.comprobanteImg) {
+      const mini = document.createElement('img');
+      mini.src = orden.comprobanteImg;
+      mini.alt = `Comprobante ${orden.codigo || ''}`;
+      mini.title = 'Clic para ampliar comprobante';
+      mini.className = 'miniatura-tabla';
+      mini.addEventListener('click', function () {
+        if (typeof abrirImagenGrande === 'function') {
+          abrirImagenGrande(orden.comprobanteImg, `Comprobante - ${orden.codigo || 'Orden'}`);
+        }
+      });
+      tdComprobante.appendChild(mini);
+    } else {
+      tdComprobante.innerHTML = '<small style="color:#94a3b8;">Sin imagen</small>';
     }
 
-    const fechaCalendario = inputFechaDashboard ? inputFechaDashboard.value : '';
-    if (btnLimpiarFechaDashboard) {
-        btnLimpiarFechaDashboard.style.display = fechaCalendario ? 'inline-block' : 'none';
-    }
-    if (selectPeriodoDashboard) {
-        selectPeriodoDashboard.disabled = Boolean(fechaCalendario);
-    }
-
-    const periodoActual = selectPeriodoDashboard ? selectPeriodoDashboard.value : 'todo';
-    renderizarHistorialPeriodoDashboard(facturas, periodoActual, tasa, fechaCalendario);
-}
-
-function manejarGuardarTasa() {
-    if (!inputTasaCambio) return;
-    const valorIngresado = Number(String(inputTasaCambio.value).replace(',', '.').trim());
-    if (!Number.isFinite(valorIngresado) || valorIngresado <= 0) {
-        alert('Ingresa una tasa de cambio válida mayor a 0 (Bs. por cada 1$).');
-        inputTasaCambio.focus();
-        return;
-    }
-
-    const tasaRedondeada = Number(valorIngresado.toFixed(2));
-    if (guardarTasaEnLocalStorage(tasaRedondeada)) {
-        inputTasaCambio.value = tasaRedondeada.toFixed(2);
-        renderizarDashboard();
-        alert(`✅ Tasa guardada a ${tasaRedondeada.toFixed(2)} Bs. / $`);
-    }
+    fila.appendChild(tdComprobante);
+    tablaHistorialDashboard.appendChild(fila);
+  });
 }
 
 if (btnGuardarTasa) {
-    btnGuardarTasa.addEventListener('click', manejarGuardarTasa);
+  btnGuardarTasa.addEventListener('click', function () {
+    guardarTasaDashboard(true);
+  });
 }
 
 if (inputTasaCambio) {
-    inputTasaCambio.addEventListener('keydown', function (evento) {
-        if (evento.key === 'Enter') {
-            evento.preventDefault();
-            manejarGuardarTasa();
-        }
-    });
+  inputTasaCambio.addEventListener('change', function () {
+    const val = Number(String(inputTasaCambio.value).replace(',', '.').trim());
+    if (Number.isFinite(val) && val > 0) {
+      localStorage.setItem(CLAVE_TASA_DASHBOARD, val.toFixed(2));
+      renderizarDashboard();
+    }
+  });
 }
 
 if (inputFechaDashboard) {
-    inputFechaDashboard.addEventListener('change', function () {
-        renderizarDashboard();
-    });
+  inputFechaDashboard.addEventListener('change', renderizarDashboard);
 }
 
 if (btnLimpiarFechaDashboard) {
-    btnLimpiarFechaDashboard.addEventListener('click', function () {
-        if (inputFechaDashboard) inputFechaDashboard.value = '';
-        renderizarDashboard();
-    });
+  btnLimpiarFechaDashboard.addEventListener('click', function () {
+    if (inputFechaDashboard) inputFechaDashboard.value = '';
+    renderizarDashboard();
+  });
 }
 
 if (selectPeriodoDashboard) {
-    selectPeriodoDashboard.addEventListener('change', function () {
-        renderizarDashboard();
-    });
+  selectPeriodoDashboard.addEventListener('change', renderizarDashboard);
 }
 
-window.addEventListener('storage', function (evento) {
-    if (evento.key === CLAVE_FACTURAS || evento.key === CLAVE_TASA_CAMBIO || evento.key === null) {
-        renderizarDashboard();
-    }
-});
-
-window.refrescarModuloDashboard = function () {
-    renderizarDashboard();
-};
-
-sincronizarInputTasa();
+window.refrescarModuloDashboard = renderizarDashboard;
 renderizarDashboard();

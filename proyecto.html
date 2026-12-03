@@ -1,732 +1,1149 @@
 <!DOCTYPE html> <!-- Declara que el documento sigue el estándar HTML5 -->
 <html lang="es"> <!-- Define el idioma principal en español -->
 
-<head> <!-- Cabecera técnica con metadatos y hojas de estilo -->
-    <meta charset="UTF-8"> <!-- Codificación UTF-8 para soportar tildes, eñes y símbolos -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adapta la escala en móviles y pantallas -->
-    <title>NexStock — Gestión Local</title> <!-- Título inicial de la pestaña del navegador -->
+<head> <!-- Cabecera técnica con metadatos y hojas de estilo modulares -->
+  <meta charset="UTF-8"> <!-- Codificación UTF-8 para soportar tildes, eñes y símbolos -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Adapta la escala en móviles y pantallas -->
+  <title>NexStock — Gestión Local</title> <!-- Título inicial de la pestaña del navegador -->
 
-    <!-- Hojas de estilo modularizadas -->
-    <link rel="stylesheet" href="css/estilos.css"> <!-- Estilos generales, menú lateral y login -->
-    <link rel="stylesheet" href="css/dashboard.css"> <!-- Estilos exclusivos del módulo Dashboard financiero -->
-    <link rel="stylesheet" href="css/inventario.css"> <!-- Estilos exclusivos del módulo Inventario (submenú, sub-vistas, buscador y filtros) -->
-</head> <!-- Fin de head -->
+  <!-- Hojas de estilo modularizadas en css/ -->
+  <link rel="stylesheet" href="css/estilos.css"> <!-- Estilos generales, login, mesa de despacho y navegación -->
+  <link rel="stylesheet" href="css/dashboard.css"> <!-- Estilos exclusivos del módulo Dashboard financiero -->
+  <link rel="stylesheet" href="css/inventario.css"> <!-- Estilos del submenú lateral, sub-vistas y filtros de Inventario -->
+  <link rel="stylesheet" href="css/proveedores.css"> <!-- Estilos del módulo Proveedores, Órdenes de Compra y Cuentas por Pagar -->
+</head>
 
 <body> <!-- Cuerpo visible de la aplicación -->
 
-    <!-- PANTALLA INICIAL DE ACCESO POR ROL (USUARIO / ADMINISTRADOR) -->
-    <div id="pantallaLogin" class="pantalla-login visible" role="dialog" aria-modal="true" aria-labelledby="tituloLogin"> <!-- Contenedor del modal de acceso inicial -->
-        <div class="tarjeta-login"> <!-- Tarjeta central de login -->
-            <div id="tituloLogin" class="encabezado-login">
-                <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-login">
-            </div> <!-- Encabezado limpio del login con logo ampliado -->
-            <p>Ingresa tu nombre de usuario y contraseña.</p> <!-- Instrucción -->
+  <!-- PANTALLA INICIAL DE ACCESO POR ROL (USUARIO / ADMINISTRADOR) -->
+  <div id="pantallaLogin" class="pantalla-login visible" role="dialog" aria-modal="true" aria-labelledby="tituloLogin">
+    <div class="tarjeta-login">
+      <div id="tituloLogin" class="encabezado-login">
+        <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-login">
+      </div>
+      <p>Ingresa tu nombre de usuario y contraseña.</p>
 
-            <form id="formLoginClasico"> <!-- Formulario de acceso -->
-                <label for="inputUsuarioLogin">Usuario:</label> <!-- Etiqueta usuario -->
-                <input type="text" id="inputUsuarioLogin" placeholder="Ej. Enrique o Admin" autocomplete="username" required> <!-- Input usuario -->
+      <form id="formLoginClasico">
+        <label for="inputUsuarioLogin">Usuario:</label>
+        <input type="text" id="inputUsuarioLogin" placeholder="Ej. Admin" autocomplete="username" required>
 
-                <label for="inputClaveLogin" style="margin-top:10px;display:block;">Contraseña:</label> <!-- Etiqueta contraseña -->
-                <input type="password" id="inputClaveLogin" placeholder="Ingresa tu contraseña" autocomplete="current-password" required> <!-- Input contraseña -->
+        <label for="inputClaveLogin">Contraseña:</label>
+        <input type="password" id="inputClaveLogin" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
 
-                <button type="submit" class="btn-accion" style="width:100%;margin-top:14px;" id="btnSubmitLogin">Entrar</button> <!-- Botón enviar -->
-                <p id="mensajeErrorLogin" class="mensaje-error-login"></p> <!-- Mensaje de error -->
-            </form> <!-- Fin formulario login -->
+        <button type="submit" class="btn-accion" style="width:100%;margin-top:14px;" id="btnSubmitLogin">Entrar</button>
+        <p id="mensajeErrorLogin" class="mensaje-error-login"></p>
+      </form>
+    </div>
+  </div>
 
-            <div id="cajaRegistroUsuario" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.15);"> <!-- Bloque oculto por defecto para registro de usuario -->
-                <h3 style="margin-top:0;">Crear cuenta nueva</h3> <!-- Subtítulo de la sección de registro -->
-
-                <label for="inputNuevoUsuario">Nuevo usuario:</label> <!-- Etiqueta para el nombre del nuevo usuario -->
-                <input type="text" id="inputNuevoUsuario" placeholder="Ej. Carlos"> <!-- Campo de texto para ingresar el nombre de la nueva cuenta -->
-
-                <label for="inputNuevaClave" style="margin-top:8px;display:block;">Contraseña:</label> <!-- Etiqueta para la contraseña de la nueva cuenta -->
-                <input type="password" id="inputNuevaClave" placeholder="Elige una contraseña"> <!-- Campo de contraseña para definir la clave del nuevo usuario -->
-
-                <button type="button" class="btn-accion" style="width:100%;margin-top:12px;" id="btnConfirmarRegistro">Guardar usuario</button> <!-- Botón que ejecuta el guardado del nuevo usuario en localStorage -->
-                <p id="mensajeRegistroLogin" class="mensaje-error-login"></p> <!-- Área de texto donde JS muestra si el registro fue exitoso o falló -->
-            </div> <!-- Cierra la caja desplegable de registro -->
-        </div> <!-- Cierra la tarjeta central del login -->
-    </div> <!-- Cierra el contenedor principal pantallaLogin -->
-
-    <!-- PESTAÑA MODULAR DEDICADA PARA CREAR ÓRDENES -->
-    <div id="modalCrearOrden" class="pestana-modular-orden" role="dialog" aria-modal="true" aria-labelledby="tituloPestanaCrearOrden">
-        <div class="tarjeta-modular-orden">
-            <div class="cabecera-modular-orden">
-                <h3 id="tituloPestanaCrearOrden" style="margin:0;">➕ Registrar Nueva Orden de Entrega</h3>
-                <button type="button" class="btn-cerrar-modular" id="btnCerrarCrearOrden" title="Cerrar pestaña de crear orden">✖ Cerrar</button>
-            </div>
-
-            <form id="formOrden"> <!-- Formulario de orden -->
-                <div class="subtitulo-bloque">1. Datos del Cliente</div> <!-- Subbloque cliente -->
-
-                <div class="bloque-documento" style="margin-bottom:10px;">
-                    <label for="buscarClienteOrden" style="margin-top:0;">🔎 Buscar cliente registrado (nombre, cédula, teléfono o dirección):</label>
-                    <input type="text" id="buscarClienteOrden" placeholder="Ej. María, V-18456789, 0414 o El Rosal...">
-
-                    <label for="selectClienteExistenteOrden">Seleccionar cliente guardado para autocompletar:</label>
-                    <select id="selectClienteExistenteOrden">
-                        <option value="">-- Selecciona un cliente registrado para autocompletar --</option>
-                    </select>
-                </div>
-
-                <label for="ordClienteNombre">Nombre del cliente:</label> <!-- Etiqueta nombre -->
-                <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez"> <!-- Campo nombre -->
-
-                <label for="ordClienteCedula">Número de cédula del cliente:</label> <!-- Etiqueta cédula -->
-                <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789"> <!-- Campo cédula -->
-
-                <label for="ordClienteTelefono">Número de teléfono del cliente:</label> <!-- Etiqueta teléfono -->
-                <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144"> <!-- Campo teléfono -->
-
-                <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label> <!-- Etiqueta ubicación -->
-                <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea> <!-- Campo ubicación -->
-
-                <div class="subtitulo-bloque">2. Domiciliario Asignado y Tasa del Día</div> <!-- Subbloque domiciliario y tasa -->
-
-                <label for="ordDomiciliario">Asignar domiciliario registrado:</label> <!-- Etiqueta domiciliario -->
-                <select id="ordDomiciliario" required> <!-- Selector domiciliario -->
-                    <option value="">Primero registra un domiciliario...</option>
-                </select>
-
-                <label for="ordTasaDia">Tasa del día para esta orden (Bs. por cada $1):</label> <!-- Etiqueta tasa de la orden -->
-                <input type="number" id="ordTasaDia" min="0.01" step="0.01" required placeholder="Ej. 45.50"> <!-- Input tasa de la orden -->
-
-                <div class="subtitulo-bloque">3. Productos a Llevar y Cálculo Automático</div> <!-- Subbloque productos -->
-
-                <div class="fila-item-orden"> <!-- Fila para agregar producto -->
-                    <div class="campo-flex"> <!-- Columna producto -->
-                        <label for="ordSelectProducto">Producto:</label>
-                        <select id="ordSelectProducto">
-                            <option value="">Primero agrega productos al inventario...</option>
-                        </select>
-                    </div>
-
-                    <div class="campo-corto"> <!-- Columna cantidad -->
-                        <label for="ordCantidadProducto">Cantidad:</label>
-                        <input type="number" id="ordCantidadProducto" min="1" value="1">
-                    </div>
-
-                    <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Agregar a la Orden</button> <!-- Botón agregar -->
-                </div>
-
-                <table> <!-- Tabla ítems de la orden actual -->
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Producto</th>
-                            <th>Precio Unit.</th>
-                            <th>Cantidad</th>
-                            <th>Subtotal</th>
-                            <th>Quitar</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tablaItemsOrden"></tbody> <!-- Filas ítems -->
-                </table>
-
-                <div class="caja-total-orden"> <!-- Total de la orden -->
-                    Total de la Orden (USD): $<span id="ordTotalCalculado">0.00</span>
-                </div>
-
-                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-                    <button type="submit" class="btn-accion">✅ Crear Orden (Pasa a En Ruta)</button> <!-- Botón guardar orden -->
-                    <button type="button" class="btn-cancelar" style="display:inline-block;margin-left:0;" id="btnCancelarCrearOrden">Cancelar</button> <!-- Botón cancelar -->
-                </div>
-            </form> <!-- Fin formOrden -->
+  <!-- MESA DE DESPACHO / HOJA DE RUTA PARA CREAR ÓRDENES -->
+  <div id="modalCrearOrden" class="pestana-modular-orden" role="dialog" aria-modal="true" aria-labelledby="tituloPestanaCrearOrden">
+    <div class="mesa-despacho-orden">
+      <div class="cabecera-despacho">
+        <div class="cabecera-despacho-info">
+          <span class="etiqueta-cabina">MESA DE DESPACHO · EN RUTA</span>
+          <h3 id="tituloPestanaCrearOrden">🚚 Armar Hoja de Carga y Orden</h3>
         </div>
-    </div> <!-- Fin modalCrearOrden -->
+        <button type="button" class="btn-cerrar-modular" id="btnCerrarCrearOrden" title="Cerrar mesa de despacho">✖ Salir</button>
+      </div>
 
-    <!-- BARRA SUPERIOR FIJA -->
-    <header class="barra-superior"> <!-- Encabezado superior fijo -->
-        <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button> <!-- Botón que abre/cierra la barra lateral -->
-        <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-header">
-        <h1 class="titulo-barra-superior" id="tituloPantallaActual">🧾 Historial de Órdenes</h1> <!-- Título dinámico de la pantalla activa -->
-    </header> <!-- Fin barra-superior -->
+      <form id="formOrden" class="cuerpo-despacho">
+        <div class="columna-estaciones">
 
-    <div id="overlayLateral" class="overlay-lateral"></div> <!-- Fondo oscuro detrás del menú lateral al abrirse -->
-
-    <!-- BARRA LATERAL EXTENSIBLE A LA IZQUIERDA -->
-    <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación"> <!-- Cajón lateral desplegable -->
-        <div class="cabecera-lateral"> <!-- Encabezado interno del menú lateral -->
-            <div style="display:flex;align-items:center;gap:8px;">
-                <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-sidebar">
-                <h3>NexStock</h3> <!-- Título del menú lateral -->
+          <!-- ESTACIÓN 01: DESTINATARIO -->
+          <div class="estacion-despacho">
+            <div class="estacion-encabezado">
+              <span class="codigo-estacion">ESTACIÓN 01</span>
+              <h4>Destino y Receptor</h4>
             </div>
-            <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button> <!-- Botón cerrar menú lateral -->
+
+            <div class="radar-cliente">
+              <div class="combo-cliente-unico" id="comboClienteUnico">
+                <label for="buscarClienteOrden">🔍 Buscar o elegir cliente guardado:</label>
+                <input type="text" id="buscarClienteOrden" autocomplete="off" placeholder="Haz clic para ver clientes o escribe nombre, cédula o teléfono...">
+                <div id="listaDesplegableClientes" class="lista-desplegable-clientes" role="listbox"></div>
+                <select id="selectClienteExistenteOrden" class="select-oculto-sincronizado" tabindex="-1" aria-hidden="true">
+                  <option value="">-- Selecciona un cliente registrado para autocompletar --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grilla-dos-columnas">
+              <div class="slot-campo">
+                <label for="ordClienteNombre">Nombre del cliente:</label>
+                <input type="text" id="ordClienteNombre" required placeholder="Ej. María Gabriela Pérez">
+              </div>
+
+              <div class="slot-campo">
+                <label for="ordClienteCedula">Número de cédula del cliente:</label>
+                <input type="text" id="ordClienteCedula" required placeholder="Ej. V-18456789">
+              </div>
+            </div>
+
+            <div class="grilla-dos-columnas">
+              <div class="slot-campo">
+                <label for="ordClienteTelefono">Número de teléfono del cliente:</label>
+                <input type="text" id="ordClienteTelefono" required placeholder="Ej. 0414-5550144">
+              </div>
+
+              <div class="slot-campo">
+                <label for="ordClienteUbicacion">Ubicación / Dirección de entrega:</label>
+                <textarea id="ordClienteUbicacion" required placeholder="Ej. Urb. El Rosal, Av. Venezuela, Edif. Torre Azul, Piso 4, Apto 4B"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- ESTACIÓN 02: REPARTIDOR / RETIRO EN SEDE Y TASA -->
+          <div class="estacion-despacho">
+            <div class="estacion-encabezado">
+              <span class="codigo-estacion">ESTACIÓN 02</span>
+              <h4>Modalidad de Entrega y Tasa Operativa</h4>
+            </div>
+
+            <div class="grilla-dos-columnas">
+              <div class="slot-campo">
+                <label for="ordDomiciliario">Asignar domiciliario o Retiro en Sede:</label>
+                <select id="ordDomiciliario" required>
+                  <option value="">-- Selecciona domiciliario o Retiro en Sede --</option>
+                </select>
+              </div>
+
+              <div class="slot-campo">
+                <label for="ordTasaDia">Tasa del día para esta orden (Bs. por cada $1):</label>
+                <input type="number" id="ordTasaDia" min="0.01" step="0.01" required placeholder="Ej. 45.50">
+              </div>
+            </div>
+          </div>
+
+          <!-- ESTACIÓN 03: CARGA DE PRODUCTOS (AQUÍ SE COLOCÓ EL BUSCADOR UNIFICADO) -->
+          <div class="estacion-despacho">
+            <div class="estacion-encabezado">
+              <span class="codigo-estacion">ESTACIÓN 03</span>
+              <h4>Cargar Mercancía al Despacho</h4>
+            </div>
+
+            <div class="fila-item-orden">
+              <div class="campo-flex combo-cliente-unico" id="comboProductoUnico">
+                <label for="buscarProductoOrden">Producto:</label>
+                <input type="text" id="buscarProductoOrden" autocomplete="off" placeholder="Haz clic para ver productos o escribe nombre / ID...">
+                <div id="listaDesplegableProductos" class="lista-desplegable-clientes" role="listbox"></div>
+                <select id="ordSelectProducto" class="select-oculto-sincronizado" tabindex="-1" aria-hidden="true">
+                  <option value="">Primero agrega productos al inventario...</option>
+                </select>
+              </div>
+
+              <div class="campo-corto">
+                <label for="ordCantidadProducto">Cantidad:</label>
+                <input type="number" id="ordCantidadProducto" min="1" value="1">
+              </div>
+
+              <button type="button" class="btn-secundario" id="btnAgregarItemOrden">➕ Cargar Ítem</button>
+            </div>
+          </div>
+
         </div>
 
-        <button type="button" class="btn-pestana activa" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button> <!-- Historial de órdenes (inicio) -->
-        <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button> <!-- Crear órdenes -->
-        <button type="button" class="btn-pestana" data-seccion="secClientes" data-titulo="👥 Clientes Registrados">👥 Clientes Registrados</button> <!-- Historial de clientes registrados -->
+        <!-- COLUMNA DERECHA: MANIFIESTO DE CARGA EN VIVO -->
+        <aside class="manifiesto-carga">
+          <div class="manifiesto-encabezado">
+            <span class="manifiesto-tag">MANIFIESTO EN VIVO</span>
+            <h4>Resumen de Carga</h4>
+          </div>
 
-        <!-- Grupo desplegable para Ver Inventario y sus subopciones -->
-        <div class="grupo-menu-inventario"> <!-- Contenedor del acordeón de inventario -->
-            <!-- Botón principal que abre o cierra el submenú de inventario sin cambiar de sección -->
-            <button type="button" class="btn-toggle-submenu" id="btnToggleSubmenuInv" aria-expanded="false" aria-controls="submenuInventario">
-                <span>📦 Ver Inventario</span>
-                <span>▾</span>
-            </button>
-
-            <!-- Cajón desplegable con las subopciones de inventario -->
-            <div id="submenuInventario" class="submenu-lateral">
-                <!-- Muestra la vista de Productos con buscador, filtro y botón para registrar -->
-                <button type="button" class="btn-subpestana activa" id="btnInvProductos">📋 Productos</button>
-                <!-- Muestra la vista editora: Registrar Nuevo Producto y Entradas/Salidas -->
-                <button type="button" class="btn-subpestana" id="btnInvEditor">🛠️ Registrar y Movimientos</button>
-            </div>
-        </div> <!-- Fin grupo-menu-inventario -->
-
-        <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button> <!-- Registrar domiciliario -->
-        <button type="button" class="btn-pestana" data-seccion="secDashboard" data-titulo="📊 Dashboard">📊 Dashboard</button> <!-- Dashboard financiero -->
-        <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button> <!-- Administradores (solo visible en rol admin) -->
-
-        <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🚪 Cerrar Sesión</button> <!-- Cierra la sesión actual y vuelve al inicio de sesión -->
-    </aside> <!-- Fin barraLateral -->
-
-    <div class="contenedor"> <!-- Contenedor principal de secciones -->
-
-        <!-- MÓDULO DASHBOARD FINANCIERO -->
-        <section id="secDashboard" class="seccion"> <!-- Sección del dashboard financiero -->
-            <div class="encabezado-ordenes"> <!-- Encabezado con título y tasa del día -->
-                <h3 style="margin:0;">📊 Dashboard — Resumen de Ingresos</h3> <!-- Subtítulo del dashboard -->
-
-                <div class="barra-tasa-dashboard"> <!-- Contenedor de tasa de cambio -->
-                    <label for="dashTasaCambio" style="margin:0;">Tasa de referencia (Bs. / $):</label> <!-- Etiqueta tasa -->
-                    <input type="number" id="dashTasaCambio" min="0.01" step="0.01" value="1.00" class="input-tasa"> <!-- Input tasa -->
-                    <button type="button" class="btn-secundario" id="btnGuardarTasa">💾 Guardar Tasa</button> <!-- Botón guardar tasa -->
-                </div>
-            </div>
-
-            <div class="grid-dashboard"> <!-- Tarjetas lado a lado -->
-                <div class="tarjeta-dashboard tarjeta-divisas"> <!-- Tarjeta total divisas -->
-                    <span class="etiqueta-tarjeta">Total divisas recaudadas</span> <!-- Etiqueta -->
-                    <div class="monto-principal" id="dashTotalDivisas">0.00$</div> <!-- Monto en USD -->
-                    <small class="detalle-tarjeta">Dólares, Zelle y Binance (órdenes entregadas)</small> <!-- Nota -->
-                </div>
-
-                <div class="tarjeta-dashboard tarjeta-bolivares"> <!-- Tarjeta total bolívares -->
-                    <span class="etiqueta-tarjeta">Total bolívares recaudados</span> <!-- Etiqueta -->
-                    <div class="monto-principal" id="dashTotalBolivares">0.00 Bs</div> <!-- Monto en Bs -->
-                    <div class="monto-cambio">Al cambio $: <strong id="dashAlCambioDolares">0.00$</strong></div> <!-- Conversión a $ -->
-                </div>
-            </div>
-
-            <div class="caja-total-orden"> <!-- Total consolidado en USD -->
-                Total General Recaudado (Divisas + Bolívares al cambio): <span id="dashTotalGeneralUsd">0.00$</span>
-            </div>
-
-            <!-- HISTORIAL FINANCIERO POR PERÍODO Y CALENDARIO -->
-            <div class="bloque-historial-dashboard">
-                <div class="encabezado-historial-dash">
-                    <h4 style="margin:0;">🗓️ Historial de Dinero Recaudado (Órdenes Entregadas)</h4>
-                    <div class="barra-filtro-periodo">
-                        <label for="filtroFechaDashboard" style="margin:0;">Buscar día:</label>
-                        <input type="date" id="filtroFechaDashboard" class="input-fecha-dash" title="Selecciona un día en el calendario">
-                        <button type="button" class="btn-cancelar" id="btnLimpiarFechaDashboard" style="display:none;margin-top:0;margin-left:0;padding:7px 10px;font-size:13px;">✖ Limpiar fecha</button>
-
-                        <label for="filtroPeriodoDashboard" style="margin:0;">Período:</label>
-                        <select id="filtroPeriodoDashboard" class="select-periodo-dash">
-                            <option value="dia">Hoy (Día)</option>
-                            <option value="semana">Esta semana</option>
-                            <option value="mes">Este mes</option>
-                            <option value="ano">Este año</option>
-                            <option value="todo" selected>Todo el historial</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="resumen-periodo-dash" id="resumenPeriodoDashboard">
-                    Órdenes entregadas en el filtro: <strong>0</strong> | Recaudado: <strong>0.00$</strong> en divisas + <strong>0.00 Bs</strong> (<strong>0.00$</strong> al cambio)
-                </div>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Fecha / Hora</th>
-                            <th>Orden</th>
-                            <th>Cliente</th>
-                            <th>Método de Pago</th>
-                            <th>Tasa Aplicada</th>
-                            <th>Monto Recaudado</th>
-                            <th>Comprobante</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tablaHistorialDashboard"></tbody>
-                </table>
-            </div>
-        </section> <!-- Fin secDashboard -->
-
-        <!-- PANTALLA INICIAL: ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
-        <section id="secOrdenes" class="seccion activa"> <!-- Activa por defecto al abrir la aplicación -->
-            <div class="encabezado-ordenes"> <!-- Encabezado del historial y botón para abrir pestaña modular de orden -->
-                <h3 style="margin:0;">Historial de Órdenes de Entrega</h3> <!-- Título historial -->
-                <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button> <!-- Botón abrir pestaña modular -->
-            </div>
-
-            <!-- PANEL PARA CANCELAR ORDEN EN RUTA CON MOTIVO Y DEVOLUCIÓN DE STOCK -->
-            <div id="panelCancelarOrden" class="panel-accion-orden panel-cancelar-orden" style="display:none;">
-                <h4 style="margin-top:0;color:#842029;">❌ Cancelar Orden en Ruta — <span id="cancelarCodigoOrden"></span></h4>
-                <p style="margin-top:0;">Al cancelar, los productos volverán automáticamente al inventario y se registrará una entrada.</p>
-                <input type="hidden" id="cancelarOrdenId" value="">
-
-                <label for="inputMotivoCancelacion">Motivo de cancelación (obligatorio):</label>
-                <textarea id="inputMotivoCancelacion" rows="2" placeholder="Ej. Cliente no atendió, dirección incorrecta, desistió de la compra..."></textarea>
-
-                <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="btn-eliminar" id="btnConfirmarCancelarOrden">✅ Confirmar Cancelación y Devolver Stock</button>
-                    <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCerrarPanelCancelar">Volver</button>
-                </div>
-            </div>
-
-            <!-- PANEL PARA MARCAR ORDEN COMO ENTREGADA CON MÉTODO DE PAGO E IMAGEN -->
-            <div id="panelEntregarOrden" class="panel-accion-orden panel-entregar-orden" style="display:none;">
-                <h4 style="margin-top:0;color:#0f5132;">📦 Marcar Orden como Entregada — <span id="entregarCodigoOrden"></span></h4>
-                <p style="margin-top:0;">
-                    Precio base de la orden: <strong id="entregarTotalBaseUsd">$0.00</strong>
-                </p>
-                <input type="hidden" id="entregarOrdenId" value="">
-
-                <label for="selectMetodoPagoOrden">Método de pago recaudado:</label>
-                <select id="selectMetodoPagoOrden" required>
-                    <option value="">Selecciona método de pago...</option>
-                    <option value="Dólares">Dólares ($)</option>
-                    <option value="Zelle">Zelle ($)</option>
-                    <option value="Binance">Binance ($)</option>
-                    <option value="Bolívares">Bolívares (Bs.)</option>
-                    <option value="Pago Móvil">Pago Móvil (Bs.)</option>
-                    <option value="Transferencia">Transferencia (Bs.)</option>
-                </select>
-
-                <!-- Campos adicionales solo cuando se cobra en Bolívares / Pago Móvil / Transferencia -->
-                <div id="bloquePagoBolivares" style="display:none;margin-top:10px;padding:12px;border:1px solid #b6d4fe;border-radius:6px;background:#f8fbff;">
-                    <label for="inputTasaPagoOrden" style="margin-top:0;">Tasa de cambio aplicada (Bs. por cada $1):</label>
-                    <input type="number" id="inputTasaPagoOrden" min="0.01" step="0.01" placeholder="Ej. 45.50">
-
-                    <label for="inputMontoBolivaresOrden">Monto recaudado en Bolívares (Bs.):</label>
-                    <input type="number" id="inputMontoBolivaresOrden" min="0.01" step="0.01" placeholder="Ej. 455.00">
-                    <small id="ayudaEquivalenciaBs" style="display:block;margin-top:4px;color:#084298;"></small>
-                </div>
-
-                <label for="inputComprobanteOrden" style="margin-top:10px;display:block;">Subir imagen de comprobante / soporte de entrega:</label>
-                <input type="file" id="inputComprobanteOrden" accept="image/*">
-                <img id="previewComprobanteOrden" class="preview-doc" alt="Vista previa comprobante de pago">
-
-                <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="btn-accion" style="margin-top:0;" id="btnConfirmarEntregarOrden">✅ Confirmar Entrega y Sumar al Dashboard</button>
-                    <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCerrarPanelEntregar">Cancelar</button>
-                </div>
-            </div>
-
-            <div class="barra-busqueda"> <!-- Buscador historial de órdenes -->
-                <label for="buscarOrden">Buscar orden por código, estado, cliente, cédula, teléfono, ubicación o domiciliario:</label>
-                <input type="text" id="buscarOrden" placeholder="Ej. ORD-001, En Ruta, Entregada, Cancelada, María, El Rosal...">
-            </div>
-
-            <table> <!-- Tabla historial de órdenes -->
-                <thead>
-                    <tr>
-                        <th>N° Orden / Fecha</th>
-                        <th>Cliente, Teléfono y Ubicación</th>
-                        <th>Domiciliario Asignado</th>
-                        <th>Detalle de Productos</th>
-                        <th>Estado / Pago</th>
-                        <th>Total</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaHistorialOrdenes"></tbody> <!-- Filas historial -->
-            </table>
-        </section> <!-- Fin secOrdenes -->
-
-        <!-- APARTADO: CLIENTES REGISTRADOS E HISTORIAL DE COMPRAS -->
-        <section id="secClientes" class="seccion"> <!-- Sección clientes registrados -->
-            <div class="encabezado-ordenes">
-                <h3 style="margin:0;">👥 Historial de Clientes Registrados</h3>
-            </div>
-
-            <div class="barra-busqueda">
-                <label for="buscarClienteHistorial">Buscar cliente por nombre, cédula, teléfono, ubicación, orden o producto pedido:</label>
-                <input type="text" id="buscarClienteHistorial" placeholder="Ej. María, V-18456789, ORD-001, guantes...">
-            </div>
-
+          <div class="manifiesto-tabla-wrap">
             <table>
-                <thead>
-                    <tr>
-                        <th>Cliente</th>
-                        <th>Ubicación</th>
-                        <th>Órdenes Realizadas</th>
-                        <th>Total Gastado (USD)</th>
-                        <th>Productos Pedidos</th>
-                        <th>Acción Rápida</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaClientesRegistrados"></tbody>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Producto</th>
+                  <th>Precio Unit.</th>
+                  <th>Cantidad</th>
+                  <th>Subtotal</th>
+                  <th>Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="tablaItemsOrden"></tbody>
             </table>
-        </section> <!-- Fin secClientes -->
+          </div>
 
-        <!-- APARTADO: TRABAJADORES (DOMICILIARIOS) -->
-        <section id="secDomiciliarios" class="seccion"> <!-- Sección domiciliarios -->
-            <h3 id="tituloFormDom">Registrar Domiciliario</h3> <!-- Título formulario domiciliario -->
+          <div class="caja-total-orden manifiesto-total">
+            Total de la Orden (USD): $<span id="ordTotalCalculado">0.00</span>
+          </div>
 
-            <form id="formDomiciliario"> <!-- Formulario domiciliario -->
-                <input type="hidden" id="domEditandoId" value=""> <!-- ID en edición -->
+          <div class="barra-acciones-orden manifiesto-acciones">
+            <button type="submit" class="btn-accion">✅ Crear Orden (Pasa a En Ruta)</button>
+            <button type="button" class="btn-cancelar" style="display:inline-block;margin-left:0;" id="btnCancelarCrearOrden">Cancelar</button>
+          </div>
+        </aside>
+      </form>
+    </div>
+  </div>
 
-                <div class="subtitulo-bloque">1. Identidad y Contacto</div> <!-- Subbloque identidad -->
+  <!-- BARRA SUPERIOR FIJA -->
+  <header class="barra-superior">
+    <button type="button" class="btn-menu-lateral" id="btnAbrirMenuLateral">☰ Menú</button>
+    <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-header">
+    <h1 class="titulo-barra-superior" id="tituloPantallaActual">📊 Dashboard</h1>
+  </header>
 
-                <label for="domNombre">Nombre completo:</label>
-                <input type="text" id="domNombre" required placeholder="Ej. Luis Mendoza">
+  <div id="overlayLateral" class="overlay-lateral"></div>
 
-                <div class="bloque-documento"> <!-- Bloque cédula -->
-                    <label for="domCedula">Cédula / Documento de identidad:</label>
+  <!-- BARRA LATERAL EXTENSIBLE A LA IZQUIERDA (ORDENADA CON DASHBOARD PRIMERO) -->
+  <aside id="barraLateral" class="barra-lateral" aria-label="Menú lateral de navegación">
+    <div class="cabecera-lateral">
+      <div class="marca-lateral">
+        <img src="css/NexStock.png" alt="Logo NexStock" class="logo-nexstock logo-sidebar">
+      </div>
+      <button type="button" class="btn-cerrar-lateral" id="btnCerrarMenuLateral">✖</button>
+    </div>
 
-                    <div class="fila-cedula">
-                        <select id="domTipoCedula" class="select-tipo-cedula" required aria-label="Tipo de cédula">
-                            <option value="Venezolano">Venezolano (V)</option>
-                            <option value="Extranjero">Extranjero (E)</option>
-                            <option value="Jurídico">Jurídico (J)</option>
-                        </select>
+    <button type="button" class="btn-pestana activa" data-seccion="secDashboard" data-titulo="📊 Dashboard">📊 Dashboard</button>
+    <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="false" data-titulo="🧾 Historial de Órdenes">🧾 Historial de Órdenes</button>
+    <button type="button" class="btn-pestana" data-seccion="secOrdenes" data-abrir-crear="true" data-titulo="➕ Crear Órdenes">➕ Crear Órdenes</button>
+    <button type="button" class="btn-pestana" data-seccion="secClientes" data-titulo="👥 Clientes Registrados">👥 Clientes Registrados</button>
 
-                        <input type="text" id="domCedula" required placeholder="Ej. 12345678">
-                    </div>
+    <!-- Grupo desplegable para Ver Inventario y sus subopciones -->
+    <div class="grupo-menu-inventario">
+      <button type="button" class="btn-toggle-submenu" id="btnToggleSubmenuInv" aria-expanded="false" aria-controls="submenuInventario">
+        <span>📦 Ver Inventario</span>
+        <span>▾</span>
+      </button>
 
-                    <label for="imgCedula">Subir imagen de la Cédula (opcional):</label>
-                    <input type="file" id="imgCedula" accept="image/*">
-                    <img id="previewCedula" class="preview-doc" alt="Vista previa cédula">
-                </div>
+      <div id="submenuInventario" class="submenu-lateral">
+        <button type="button" class="btn-subpestana activa" id="btnInvProductos">📋 Productos</button>
+        <button type="button" class="btn-subpestana" id="btnInvEditor">🛠️ Registrar y Movimientos</button>
+        <button type="button" class="submenu-item" id="btnSubmenuProveedores">🏭 Proveedores</button>
+      </div>
+    </div>
 
-                <label for="domEdad">Edad:</label>
-                <input type="number" id="domEdad" min="16" max="99" required placeholder="Ej. 28">
+    <button type="button" class="btn-pestana" data-seccion="secDomiciliarios" data-titulo="🛵 Registrar Domiciliario">🛵 Registrar Domiciliario</button>
+    <button type="button" class="btn-pestana" data-seccion="secAdministradores" data-titulo="🛡️ Administradores">🛡️ Administradores</button>
 
-                <label for="domTelefono">Teléfono de contacto:</label>
-                <input type="text" id="domTelefono" required placeholder="Ej. 0412-5550199">
+    <button type="button" class="btn-cambiar-rol" id="btnCambiarRol">🚪 Cerrar Sesión</button>
+  </aside>
 
-                <label for="domCorreo">Correo electrónico:</label>
-                <input type="email" id="domCorreo" required placeholder="Ej. luis.mendoza@correo.com">
+  <div class="contenedor">
 
-                <div class="subtitulo-bloque">2. Licencia, Vehículo y Documentación Vehicular</div> <!-- Subbloque vehículo -->
+    <!-- MÓDULO DASHBOARD FINANCIERO (PRIMERO ACTIVO) -->
+    <section id="secDashboard" class="seccion activa">
+      <div class="encabezado-ordenes">
+        <h3 style="margin:0;">📊 Dashboard — Resumen de Ingresos</h3>
 
-                <div class="bloque-documento"> <!-- Bloque licencia -->
-                    <label for="domLicencia">¿Tiene licencia de conducir o está en trámite?:</label>
-                    <select id="domLicencia" required>
-                        <option value="">Selecciona una opción...</option>
-                        <option value="Sí (Vigente)">Sí (Vigente)</option>
-                        <option value="En trámite">En trámite</option>
-                        <option value="No">No</option>
-                    </select>
+        <div class="barra-tasa-dashboard">
+          <label for="dashTasaCambio" style="margin:0;">Tasa de referencia (Bs. / $):</label>
+          <input type="number" id="dashTasaCambio" min="0.01" step="0.01" value="1.00" class="input-tasa">
+          <button type="button" class="btn-secundario" id="btnGuardarTasa">💾 Guardar Tasa</button>
+        </div>
+      </div>
 
-                    <label for="imgLicencia">Subir imagen de la Licencia de Conducir (opcional):</label>
-                    <input type="file" id="imgLicencia" accept="image/*">
-                    <img id="previewLicencia" class="preview-doc" alt="Vista previa licencia de conducir">
-                </div>
+      <div class="grid-dashboard">
+        <div class="tarjeta-dashboard tarjeta-divisas">
+          <span class="etiqueta-tarjeta">Total divisas recaudadas</span>
+          <div class="monto-principal" id="dashTotalDivisas">0.00$</div>
+          <small class="detalle-tarjeta">Dólares, Zelle y Binance (órdenes entregadas)</small>
+        </div>
 
-                <label for="domVehiculo">Vehículo de reparto:</label>
-                <select id="domVehiculo" required>
-                    <option value="">Selecciona...</option>
-                    <option value="Moto">Moto</option>
-                    <option value="Bicicleta">Bicicleta</option>
-                    <option value="Auto">Auto</option>
-                </select>
+        <div class="tarjeta-dashboard tarjeta-bolivares">
+          <span class="etiqueta-tarjeta">Total bolívares recaudados</span>
+          <div class="monto-principal" id="dashTotalBolivares">0.00 Bs</div>
+          <div class="monto-cambio">Al cambio $: <strong id="dashAlCambioDolares">0.00$</strong></div>
+        </div>
+      </div>
 
-                <div class="bloque-documento"> <!-- Bloque carnet -->
-                    <label for="domCarnetCirculacion">¿Cuenta con carnet de circulación del vehículo?:</label>
-                    <select id="domCarnetCirculacion" required>
-                        <option value="">Selecciona una opción...</option>
-                        <option value="Sí">Sí</option>
-                        <option value="En trámite">En trámite</option>
-                        <option value="No">No</option>
-                    </select>
+      <div class="caja-total-orden">
+        Total General Recaudado (Divisas + Bolívares al cambio): <span id="dashTotalGeneralUsd">0.00$</span>
+      </div>
 
-                    <label for="imgCarnetCirculacion">Subir imagen del Carnet de Circulación (opcional):</label>
-                    <input type="file" id="imgCarnetCirculacion" accept="image/*">
-                    <img id="previewCarnetCirculacion" class="preview-doc" alt="Vista previa carnet de circulación">
-                </div>
+      <!-- HISTORIAL FINANCIERO POR PERÍODO Y CALENDARIO -->
+      <div class="bloque-historial-dashboard">
+        <div class="encabezado-historial-dash">
+          <h4 style="margin:0;">🗓️ Historial de Dinero Recaudado (Órdenes Entregadas)</h4>
+          <div class="barra-filtro-periodo">
+            <label for="filtroFechaDashboard" style="margin:0;">Buscar día:</label>
+            <input type="date" id="filtroFechaDashboard" class="input-fecha-dash" title="Selecciona un día en el calendario">
+            <button type="button" class="btn-cancelar" id="btnLimpiarFechaDashboard" style="display:none;margin-top:0;margin-left:0;padding:7px 10px;font-size:13px;">✖ Limpiar fecha</button>
 
-                <div class="bloque-documento"> <!-- Bloque RCV -->
-                    <label for="domRcv">¿Cuenta con RCV (Seguro de Responsabilidad Civil) vigente?:</label>
-                    <select id="domRcv" required>
-                        <option value="">Selecciona una opción...</option>
-                        <option value="Sí">Sí</option>
-                        <option value="Por renovar">Por renovar</option>
-                        <option value="No">No</option>
-                    </select>
+            <label for="filtroPeriodoDashboard" style="margin:0;">Período:</label>
+            <select id="filtroPeriodoDashboard" class="select-periodo-dash">
+              <option value="dia">Hoy (Día)</option>
+              <option value="semana">Esta semana</option>
+              <option value="mes">Este mes</option>
+              <option value="ano">Este año</option>
+              <option value="todo" selected>Todo el historial</option>
+            </select>
+          </div>
+        </div>
 
-                    <label for="imgRcv">Subir imagen del RCV (opcional):</label>
-                    <input type="file" id="imgRcv" accept="image/*">
-                    <img id="previewRcv" class="preview-doc" alt="Vista previa RCV">
-                </div>
+        <div class="resumen-periodo-dash" id="resumenPeriodoDashboard">
+          Órdenes entregadas en el filtro: <strong>0</strong> | Recaudado: <strong>0.00$</strong> en divisas + <strong>0.00 Bs</strong> (<strong>0.00$</strong> al cambio)
+        </div>
 
-                <div class="subtitulo-bloque">3. Salud y Certificado Médico</div> <!-- Subbloque salud -->
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha / Hora</th>
+              <th>Orden</th>
+              <th>Cliente</th>
+              <th>Método de Pago</th>
+              <th>Tasa Aplicada</th>
+              <th>Monto Recaudado</th>
+              <th>Comprobante</th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistorialDashboard"></tbody>
+        </table>
+      </div>
+    </section>
 
-                <label for="domTieneEnfermedad">¿Tiene algún tipo de enfermedad?:</label>
-                <select id="domTieneEnfermedad" required>
-                    <option value="">Selecciona una opción...</option>
-                    <option value="No">No</option>
-                    <option value="Sí">Sí</option>
-                </select>
+    <!-- ÓRDENES DE ENTREGA Y RELACIÓN DE DESPACHO -->
+    <section id="secOrdenes" class="seccion">
+      <div class="encabezado-ordenes">
+        <h3 style="margin:0;">Historial de Órdenes de Entrega</h3>
+        <button type="button" class="btn-desplegar-orden" id="btnToggleCrearOrden">➕ Crear Orden</button>
+      </div>
 
-                <label for="domDetalleEnfermedad">Si respondió "Sí", ¿qué tipo de enfermedad padece?:</label>
-                <input type="text" id="domDetalleEnfermedad" disabled placeholder="Ej. Asma, hipertensión, alergia...">
+      <!-- PANEL PARA CANCELAR ORDEN EN RUTA CON MOTIVO Y DEVOLUCIÓN DE STOCK -->
+      <div id="panelCancelarOrden" class="panel-accion-orden panel-cancelar-orden" style="display:none;">
+        <h4 style="margin-top:0;color:#fca5a5;">❌ Cancelar Orden en Ruta — <span id="cancelarCodigoOrden"></span></h4>
+        <p style="margin-top:0;">Al cancelar, los productos volverán automáticamente al inventario y se registrará una entrada.</p>
+        <input type="hidden" id="cancelarOrdenId" value="">
 
-                <div class="bloque-documento"> <!-- Bloque certificado médico -->
-                    <label for="domCertMedico">¿Cuenta con certificado médico vigente?:</label>
-                    <select id="domCertMedico" required>
-                        <option value="">Selecciona una opción...</option>
-                        <option value="Sí">Sí</option>
-                        <option value="En trámite">En trámite</option>
-                        <option value="No">No</option>
-                    </select>
+        <label for="inputMotivoCancelacion">Motivo de cancelación (obligatorio):</label>
+        <textarea id="inputMotivoCancelacion" rows="2" placeholder="Ej. Cliente no atendió, dirección incorrecta, desistió de la compra..."></textarea>
 
-                    <label for="imgCertMedico">Subir imagen del Certificado Médico (opcional):</label>
-                    <input type="file" id="imgCertMedico" accept="image/*">
-                    <img id="previewCertMedico" class="preview-doc" alt="Vista previa certificado médico">
-                </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-eliminar" id="btnConfirmarCancelarOrden">✅ Confirmar Cancelación y Devolver Stock</button>
+          <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCerrarPanelCancelar">Volver</button>
+        </div>
+      </div>
 
-                <button type="submit" class="btn-accion" id="btnGuardarDom">Guardar Domiciliario</button> <!-- Botón guardar domiciliario -->
-                <button type="button" class="btn-cancelar" id="btnCancelarDom">Cancelar Edición</button> <!-- Botón cancelar edición -->
-            </form> <!-- Fin formDomiciliario -->
+      <!-- PANEL PARA MARCAR ORDEN COMO ENTREGADA CON MÉTODO DE PAGO E IMAGEN -->
+      <div id="panelEntregarOrden" class="panel-accion-orden panel-entregar-orden" style="display:none;">
+        <h4 style="margin-top:0;color:#86efac;">📦 Marcar Orden como Entregada — <span id="entregarCodigoOrden"></span></h4>
+        <p style="margin-top:0;">
+          Precio base de la orden: <strong id="entregarTotalBaseUsd">$0.00</strong>
+        </p>
+        <input type="hidden" id="entregarOrdenId" value="">
 
-            <h3>Lista de Domiciliarios Registrados</h3> <!-- Título tabla domiciliarios -->
-            <table> <!-- Tabla domiciliarios -->
-                <thead>
-                    <tr>
-                        <th>Nombre / Edad</th>
-                        <th>Cédula (Foto)</th>
-                        <th>Contacto (Tel / Correo)</th>
-                        <th>Licencia (Foto)</th>
-                        <th>Vehículo / Carnet / RCV</th>
-                        <th>Salud y Cert. Médico</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="tablaDomiciliarios"></tbody> <!-- Filas domiciliarios -->
-            </table>
-        </section> <!-- Fin secDomiciliarios -->
+        <label for="selectMetodoPagoOrden">Método de pago recaudado:</label>
+        <select id="selectMetodoPagoOrden" required>
+          <option value="">Selecciona método de pago...</option>
+          <option value="Dólares">Dólares ($)</option>
+          <option value="Zelle">Zelle ($)</option>
+          <option value="Binance">Binance ($)</option>
+          <option value="Bolívares">Bolívares (Bs.)</option>
+          <option value="Pago Móvil">Pago Móvil (Bs.)</option>
+          <option value="Transferencia">Transferencia (Bs.)</option>
+        </select>
 
-        <!-- APARTADO: INVENTARIO -->
-        <section id="secInventario" class="seccion"> <!-- Sección principal de inventario -->
+        <div id="bloquePagoBolivares" style="display:none;margin-top:10px;padding:12px;border:1px solid #2563eb;border-radius:8px;background:#0f172a;">
+          <label for="inputTasaPagoOrden" style="margin-top:0;">Tasa de cambio aplicada (Bs. por cada $1):</label>
+          <input type="number" id="inputTasaPagoOrden" min="0.01" step="0.01" placeholder="Ej. 45.50">
 
-            <!-- SUB-VISTA 1: PRODUCTOS (BUSCADOR, FILTRO DISPONIBLES/AGOTADOS, BOTÓN REGISTRAR Y STOCK) -->
-            <div id="vistaInvProductos">
-                <div class="encabezado-ordenes">
-                    <h3 style="margin:0;">Stock Actual de Productos</h3>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <!-- Botón para descargar el inventario actual en PDF -->
-                        <button type="button" class="btn-pdf" style="padding:10px 14px;font-size:14px;margin:0;" id="btnDescargarInventarioPDF">📥 Descargar Inventario PDF</button>
-                        <!-- Botón que redirige hacia la sub-vista para registrar un nuevo producto -->
-                        <button type="button" class="btn-accion" style="margin-top:0;" id="btnIrRegistrarProducto">➕ Registrar Producto</button>
-                    </div>
-                </div>
+          <label for="inputMontoBolivaresOrden">Monto recaudado en Bolívares (Bs.):</label>
+          <input type="number" id="inputMontoBolivaresOrden" min="0.01" step="0.01" placeholder="Ej. 455.00">
+          <small id="ayudaEquivalenciaBs" style="display:block;margin-top:4px;color:#93c5fd;"></small>
+        </div>
 
-                <!-- Barra con buscador y filtro por estado de stock -->
-                <div class="barra-filtros-inventario">
-                    <div class="campo-busqueda-inv">
-                        <label for="buscarInvProducto">Buscar producto (ID, nombre o proveedor):</label>
-                        <input type="text" id="buscarInvProducto" placeholder="Ej. PROD-001, guantes o Distribuidora...">
-                    </div>
+        <label for="inputComprobanteOrden">Subir imagen de comprobante / soporte de entrega:</label>
+        <input type="file" id="inputComprobanteOrden" accept="image/*">
+        <img id="previewComprobanteOrden" class="preview-doc" alt="Vista previa comprobante de pago">
 
-                    <div class="campo-filtro-inv">
-                        <label for="filtroInvEstado">Filtrar por estado:</label>
-                        <select id="filtroInvEstado">
-                            <option value="todos">Todos</option>
-                            <option value="disponibles">Disponibles</option>
-                            <option value="agotados">Agotados</option>
-                        </select>
-                    </div>
-                </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-accion" style="margin-top:0;" id="btnConfirmarEntregarOrden">✅ Confirmar Entrega y Sumar al Dashboard</button>
+          <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCerrarPanelEntregar">Cancelar</button>
+        </div>
+      </div>
 
-                <!-- Panel amarillo existente para editar el precio de un producto -->
-                <div id="panelEditarPrecio" class="panel-editar-precio">
-                    <strong id="tituloEditarPrecio">Editar Precio</strong>
-                    <input type="hidden" id="editPrecioProdId" value="">
-                    <div class="fila-edicion-precio">
-                        <div class="campo-corto">
-                            <label for="inputNuevoPrecio">Nuevo precio ($):</label>
-                            <input type="number" id="inputNuevoPrecio" min="0" step="0.01" placeholder="Ej. 15.00">
-                        </div>
-                        <button type="button" class="btn-accion" style="margin-top:0;" id="btnGuardarNuevoPrecio">💾 Guardar Precio</button>
-                        <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCancelarNuevoPrecio">Cancelar</button>
-                    </div>
-                </div>
+      <!-- BUSCADOR Y FILTROS POR ESTADO, DOMICILIARIO Y PROVEEDOR DEL HISTORIAL DE ÓRDENES (AQUÍ SE COLOCÓ EL FILTRO DE PROVEEDORES) -->
+      <div class="barra-filtros-inventario">
+        <div class="campo-busqueda-inv">
+          <label for="buscarOrden">Buscar orden por código, cliente, cédula, teléfono, ubicación o domiciliario:</label>
+          <input type="text" id="buscarOrden" placeholder="Ej. ORD-001, María, El Rosal, Retiro en Sede...">
+        </div>
 
-                <!-- Tabla de stock actual (llenada desde inventario.js) -->
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID Producto</th>
-                            <th>Producto</th>
-                            <th>Proveedor</th>
-                            <th>Precio Unitario</th>
-                            <th>Stock Disponible</th>
-                            <th>Nota</th>
-                            <th>Notas en Mal Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tablaStock"></tbody>
-                </table>
-            </div> <!-- Fin #vistaInvProductos -->
+        <div class="campo-filtro-inv">
+          <label for="filtroEstadoOrden">Filtrar por estado:</label>
+          <select id="filtroEstadoOrden">
+            <option value="todas">Todas</option>
+            <option value="En Ruta">En Ruta</option>
+            <option value="Entregada">Entregada</option>
+            <option value="Cancelada">Cancelada</option>
+          </select>
+        </div>
 
-            <!-- SUB-VISTA 2: EDITOR DE INVENTARIO (REGISTRAR NUEVO PRODUCTO + ENTRADAS Y SALIDAS) -->
-            <div id="vistaInvEditor" style="display:none;">
-                <h3>Registrar Nuevo Producto</h3>
-                <form id="formProducto">
-                    <label for="prodCodigoId">ID del producto:</label>
-                    <input type="text" id="prodCodigoId" required placeholder="Ej. PROD-001">
+        <div class="campo-filtro-inv">
+          <label for="filtroDomiciliarioOrden">Filtrar por domiciliario / sede:</label>
+          <select id="filtroDomiciliarioOrden">
+            <option value="todos">Todos</option>
+          </select>
+        </div>
 
-                    <label for="prodNombre">Nombre del producto:</label>
-                    <input type="text" id="prodNombre" required placeholder="Ej. Caja de guantes">
+        <div class="campo-filtro-inv">
+          <label for="filtroProveedorOrden">Filtrar por proveedor:</label>
+          <select id="filtroProveedorOrden">
+            <option value="todos">Todos los proveedores</option>
+          </select>
+        </div>
+      </div>
 
-                    <label for="prodProveedor">Nombre del proveedor:</label>
-                    <input type="text" id="prodProveedor" required placeholder="Ej. Distribuidora Central C.A.">
+      <table>
+        <thead>
+          <tr>
+            <th>N° Orden / Fecha</th>
+            <th>Cliente, Teléfono y Ubicación</th>
+            <th>Domiciliario / Sede</th>
+            <th>Detalle de Productos</th>
+            <th>Estado / Pago</th>
+            <th>Total</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tablaHistorialOrdenes"></tbody>
+      </table>
+    </section>
 
-                    <label for="prodPrecio">Precio unitario ($):</label>
-                    <input type="number" id="prodPrecio" min="0" step="0.01" value="0.00" required placeholder="Ej. 12.50">
+    <!-- APARTADO: CLIENTES REGISTRADOS E HISTORIAL DE COMPRAS -->
+    <section id="secClientes" class="seccion">
+      <div class="encabezado-ordenes">
+        <h3 style="margin:0;">👥 Historial de Clientes Registrados</h3>
+      </div>
 
-                    <label for="prodStockInicial">Stock inicial (unidades):</label>
-                    <input type="number" id="prodStockInicial" min="0" value="0" required>
+      <div class="barra-busqueda">
+        <label for="buscarClienteHistorial">Buscar cliente por nombre, cédula, teléfono, ubicación, orden o producto pedido:</label>
+        <input type="text" id="buscarClienteHistorial" placeholder="Ej. María, V-18456789, ORD-001, guantes...">
+      </div>
 
-                    <label for="prodNota">Nota del producto (opcional):</label>
-                    <textarea id="prodNota" placeholder="Ej. Lote de reposición semanal, presentación de 50 unidades..."></textarea>
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Ubicación</th>
+            <th>Órdenes Realizadas</th>
+            <th>Total Gastado (USD)</th>
+            <th>Productos Pedidos</th>
+            <th>Acción Rápida</th>
+          </tr>
+        </thead>
+        <tbody id="tablaClientesRegistrados"></tbody>
+      </table>
+    </section>
 
-                    <label for="prodNotasMalEstado">Notas de productos en mal estado (opcional):</label>
-                    <textarea id="prodNotasMalEstado" class="nota-mal-estado" placeholder="Ej. 2 cajas llegaron abolladas o con sello roto..."></textarea>
+    <!-- APARTADO: INVENTARIO Y PROVEEDORES -->
+    <section id="secInventario" class="seccion">
 
-                    <button type="submit" class="btn-accion">Agregar Producto al Inventario</button>
-                </form>
+      <!-- SUB-VISTA 1: PRODUCTOS -->
+      <div id="vistaInvProductos">
+        <div class="encabezado-ordenes">
+          <h3 style="margin:0;">Stock Actual de Productos</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-pdf" style="padding:10px 14px;font-size:14px;margin:0;" id="btnDescargarInventarioPDF">📥 Descargar Inventario PDF</button>
+            <button type="button" class="btn-accion" style="margin-top:0;" id="btnIrRegistrarProducto">➕ Registrar Producto</button>
+          </div>
+        </div>
 
-                <hr style="margin: 25px 0;">
+        <div class="barra-filtros-inventario">
+          <div class="campo-busqueda-inv">
+            <label for="buscarInvProducto">Buscar producto (ID, nombre o proveedor):</label>
+            <input type="text" id="buscarInvProducto" placeholder="Ej. PROD-001, guantes o Distribuidora...">
+          </div>
 
-                <h3>Registrar Entrada / Salida de Producto</h3>
-                <form id="formMovimiento">
-                    <label for="movProducto">Producto:</label>
-                    <select id="movProducto" required>
-                        <option value="">Primero agrega un producto...</option>
-                    </select>
+          <div class="campo-filtro-inv">
+            <label for="filtroInvEstado">Filtrar por estado:</label>
+            <select id="filtroInvEstado">
+              <option value="todos">Todos</option>
+              <option value="disponibles">Disponibles</option>
+              <option value="agotados">Agotados</option>
+            </select>
+          </div>
+        </div>
 
-                    <label for="movTipo">Tipo de movimiento:</label>
-                    <select id="movTipo" required>
-                        <option value="ENTRADA">ENTRADA (Suma al stock)</option>
-                        <option value="SALIDA">SALIDA (Resta del stock)</option>
-                    </select>
+        <div id="panelEditarPrecio" class="panel-editar-precio">
+          <strong id="tituloEditarPrecio">Editar Precio</strong>
+          <input type="hidden" id="editPrecioProdId" value="">
+          <div class="fila-edicion-precio">
+            <div class="campo-corto">
+              <label for="inputNuevoPrecio">Nuevo precio ($):</label>
+              <input type="number" id="inputNuevoPrecio" min="0" step="0.01" placeholder="Ej. 15.00">
+            </div>
+            <button type="button" class="btn-accion" style="margin-top:0;" id="btnGuardarNuevoPrecio">💾 Guardar Precio</button>
+            <button type="button" class="btn-cancelar" style="display:inline-block;margin-top:0;" id="btnCancelarNuevoPrecio">Cancelar</button>
+          </div>
+        </div>
 
-                    <label for="movCantidad">Cantidad (unidades):</label>
-                    <input type="number" id="movCantidad" min="1" required placeholder="Ej. 5">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Producto</th>
+              <th>Producto</th>
+              <th>Proveedor</th>
+              <th>Precio Unitario</th>
+              <th>Stock Disponible</th>
+              <th>Nota</th>
+              <th>Notas en Mal Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaStock"></tbody>
+        </table>
+      </div>
 
-                    <label for="movNota">Nota / Motivo (opcional):</label>
-                    <input type="text" id="movNota" placeholder="Ej. Entrega con domiciliario Luis o Compra a proveedor">
+      <!-- SUB-VISTA 2: REGISTRAR Y MOVIMIENTOS -->
+      <div id="vistaInvEditor" style="display:none;">
+        <h3>Registrar Nuevo Producto</h3>
+        <form id="formProducto">
+          <label for="prodCodigoId">ID del producto:</label>
+          <input type="text" id="prodCodigoId" required placeholder="Ej. PROD-001">
 
-                    <button type="submit" class="btn-accion">Registrar Movimiento</button>
-                </form>
+          <label for="prodNombre">Nombre del producto:</label>
+          <input type="text" id="prodNombre" required placeholder="Ej. Caja de guantes">
 
-                <h3>Historial de Entradas y Salidas</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Fecha</th>
-                            <th>Producto</th>
-                            <th>Tipo</th>
-                            <th>Cantidad</th>
-                            <th>Nota</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tablaMovimientos"></tbody>
-                </table>
-            </div> <!-- Fin #vistaInvEditor -->
+          <label for="prodProveedor">Nombre del proveedor:</label>
+          <div class="selector-modal-proveedor">
+            <input type="text" id="prodProveedor" required placeholder="Ej. Distribuidora Central C.A.">
+            <button type="button" class="btn-secundario" id="btnAbrirBuscarProveedor">🔍 Buscar Proveedor</button>
+          </div>
 
-        </section> <!-- Fin secInventario -->
+          <label for="prodPrecio">Precio unitario ($):</label>
+          <input type="number" id="prodPrecio" min="0" step="0.01" value="0.00" required placeholder="Ej. 12.50">
 
-        <!-- APARTADO: ADMINISTRADORES -->
-        <section id="secAdministradores" class="seccion"> <!-- Sección administradores -->
-            <h3>🛡️ Panel de Administradores — Estado de la Base de Datos Local</h3> <!-- Título admin -->
-            <p>Desde este apartado puedes revisar cuántos registros hay almacenados y restablecer toda la aplicación a su estado inicial.</p> <!-- Descripción -->
+          <label for="prodStockInicial">Stock inicial (unidades):</label>
+          <input type="number" id="prodStockInicial" min="0" value="0" required>
 
-            <div id="cajaRegistroAdmin" style="margin-top:20px;padding:16px;border:1px solid #ccc;border-radius:8px;"> <!-- Contenedor de registro exclusivo para administrador -->
-                <h4 style="margin-top:0;">➕ Registrar Nuevo Usuario</h4> <!-- Título del bloque -->
+          <label for="prodNota">Nota del producto (opcional):</label>
+          <textarea id="prodNota" placeholder="Ej. Lote de reposición semanal, presentación de 50 unidades..."></textarea>
 
-                <label for="inputNuevoUsuarioAdmin">Nombre de usuario:</label> <!-- Etiqueta nuevo usuario -->
-                <input type="text" id="inputNuevoUsuarioAdmin" placeholder="Ej. Carlos"> <!-- Campo nuevo usuario -->
+          <label for="prodNotasMalEstado">Notas de productos en mal estado (opcional):</label>
+          <textarea id="prodNotasMalEstado" class="nota-mal-estado" placeholder="Ej. 2 cajas llegaron abolladas o con sello roto..."></textarea>
 
-                <label for="inputNuevaClaveAdmin" style="margin-top:8px;display:block;">Contraseña:</label> <!-- Etiqueta nueva contraseña -->
-                <input type="password" id="inputNuevaClaveAdmin" placeholder="Ingresa una contraseña"> <!-- Campo nueva contraseña -->
+          <button type="submit" class="btn-accion">Agregar Producto al Inventario</button>
+        </form>
 
-                <label for="selectRolNuevoUsuario" style="margin-top:8px;display:block;">Rol de la cuenta:</label> <!-- Etiqueta selector de rol -->
-                <select id="selectRolNuevoUsuario"> <!-- Selector de rol inicial -->
-                    <option value="usuario">Usuario (restringido)</option> <!-- Opción rol usuario -->
-                    <option value="administrador">Administrador (acceso completo)</option> <!-- Opción rol administrador -->
-                </select>
+        <hr style="margin: 25px 0;">
 
-                <button type="button" class="btn-accion" style="margin-top:12px;" id="btnGuardarUsuarioAdmin">Guardar Usuario</button> <!-- Botón guardar cuenta -->
-                <p id="mensajeRegistroAdmin" class="mensaje-error-login"></p> <!-- Mensaje de confirmación o error -->
-            </div> <!-- Fin cajaRegistroAdmin -->
+        <h3>Registrar Entrada / Salida de Producto</h3>
+        <form id="formMovimiento">
+          <label for="movProducto">Producto:</label>
+          <select id="movProducto" required>
+            <option value="">Primero agrega un producto...</option>
+          </select>
 
-            <div id="panelGestionUsuariosAdmin" style="margin-top:24px;padding:16px;border:1px solid #ccc;border-radius:8px;"> <!-- Contenedor para listar, cambiar rol y eliminar cuentas -->
-                <h4 style="margin-top:0;">👥 Usuarios Registrados</h4> <!-- Título del listado de cuentas -->
+          <label for="movTipo">Tipo de movimiento:</label>
+          <select id="movTipo" required>
+            <option value="ENTRADA">ENTRADA (Suma al stock)</option>
+            <option value="SALIDA">SALIDA (Resta del stock)</option>
+          </select>
 
-                <table> <!-- Tabla de usuarios guardados en cuentas_proyecto -->
-                    <thead>
-                        <tr>
-                            <th>Usuario</th> <!-- Nombre de la cuenta -->
-                            <th>Rol Actual</th> <!-- Rol ('usuario' o 'administrador') -->
-                            <th>Cambiar Rol</th> <!-- Selector para alternar el rol -->
-                            <th>Eliminar</th> <!-- Botón para borrar la cuenta -->
-                        </tr>
-                    </thead>
-                    <tbody id="tablaUsuariosAdmin"></tbody> <!-- Filas generadas dinámicamente desde JS -->
-                </table>
-                <p id="mensajeGestionUsuarios" class="mensaje-error-login"></p> <!-- Mensajes de confirmación o advertencia -->
+          <label for="movCantidad">Cantidad (unidades):</label>
+          <input type="number" id="movCantidad" min="1" required placeholder="Ej. 5">
 
-                <div id="cajaConfirmarEliminarUsuario" style="display:none;margin-top:14px;padding:12px;border:1px solid #d9534f;border-radius:6px;background:#fff5f5;"> <!-- Caja oculta hasta pulsar Eliminar en una fila -->
-                    <p id="textoConfirmarEliminarUsuario" style="margin-top:0;font-weight:bold;color:#a71d2a;"></p> <!-- Indica qué usuario se va a eliminar -->
-                    <input type="hidden" id="usuarioPendienteEliminar" value=""> <!-- Guarda temporalmente el nombre del usuario a eliminar -->
+          <label for="movNota">Nota / Motivo (opcional):</label>
+          <input type="text" id="movNota" placeholder="Ej. Entrega con domiciliario Luis o Compra a proveedor">
 
-                    <label for="inputClaveConfirmarEliminar">Ingresa tu contraseña de administrador para confirmar:</label> <!-- Etiqueta del campo de contraseña -->
-                    <input type="password" id="inputClaveConfirmarEliminar" placeholder="Contraseña del administrador activo"> <!-- Campo oculto para validar la clave -->
+          <button type="submit" class="btn-accion">Registrar Movimiento</button>
+        </form>
 
-                    <div style="margin-top:10px;"> <!-- Contenedor de botones de confirmación -->
-                        <button type="button" class="btn-limpiar-bd" id="btnConfirmarEliminarUsuario">✅ Confirmar Eliminación</button> <!-- Ejecuta el borrado tras validar la contraseña -->
-                        <button type="button" class="btn-cancelar" style="display:inline-block;margin-left:8px;" id="btnCancelarEliminarUsuario">Cancelar</button> <!-- Cancela y oculta la caja -->
-                    </div> <!-- Fin botones -->
-                </div> <!-- Fin cajaConfirmarEliminarUsuario -->
-            </div> <!-- Fin panelGestionUsuariosAdmin -->
+        <h3>Historial de Entradas y Salidas</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Tipo</th>
+              <th>Cantidad</th>
+              <th>Nota</th>
+            </tr>
+          </thead>
+          <tbody id="tablaMovimientos"></tbody>
+        </table>
+      </div>
 
-            <div class="resumen-bd"> <!-- Contadores -->
-                <div class="caja-contador">
-                    <strong>🛵 Domiciliarios:</strong> <span id="adminCountDomiciliarios">0</span>
-                </div>
-                <div class="caja-contador">
-                    <strong>📦 Productos en Stock:</strong> <span id="adminCountProductos">0</span>
-                </div>
-                <div class="caja-contador">
-                    <strong>🔄 Movimientos:</strong> <span id="adminCountMovimientos">0</span>
-                </div>
-                <div class="caja-contador">
-                    <strong>🧾 Órdenes:</strong> <span id="adminCountOrdenes">0</span>
-                </div>
+      <!-- SUB-VISTA 3: PROVEEDORES, ÓRDENES DE COMPRA Y CUENTAS POR PAGAR -->
+      <div id="vistaInvProveedores" style="display:none;">
+        <div class="encabezado-subvista">
+          <h2>🏭 Proveedores y Compras</h2>
+          <div class="acciones-proveedores">
+            <button type="button" class="btn-primario" id="btnNuevoProveedor">➕ Nuevo Proveedor</button>
+            <button type="button" class="btn-secundario" id="btnExportarProveedoresJSON">📤 Exportar JSON</button>
+            <button type="button" class="btn-secundario" id="btnImportarProveedoresJSON">📥 Importar JSON</button>
+            <input type="file" id="inputImportarProveedoresJSON" accept="application/json" style="display:none;">
+          </div>
+        </div>
+
+        <div class="fila-tasa-manual">
+          <label for="tasaCambioManualProv"><strong>Tasa manual de referencia (Bs. / $):</strong></label>
+          <input type="number" id="tasaCambioManualProv" min="0.01" step="0.01" value="45.00">
+          <button type="button" class="btn-secundario" id="btnGuardarTasaManualProv">💾 Guardar Tasa</button>
+          <span id="estadoTasaManualProv" class="texto-vacio-oc-prov">Sin cambios guardados.</span>
+        </div>
+
+        <div class="tabs-proveedores" role="tablist">
+          <button type="button" class="tab-prov-btn activa" data-tab-prov="tabProvLista">📋 Directorio de Proveedores</button>
+          <button type="button" class="tab-prov-btn" data-tab-prov="tabProvOrdenes">🛒 Órdenes de Compra y Recepción</button>
+          <button type="button" class="tab-prov-btn" data-tab-prov="tabProvInventario">📦 Inventario de Proveedores</button>
+          <button type="button" class="tab-prov-btn" data-tab-prov="tabProvPagos">💳 Cuentas por Pagar</button>
+        </div>
+
+        <!-- TAB 1: LISTA DE PROVEEDORES -->
+        <div id="tabProvLista" class="panel-tab-prov activa">
+          <div class="tarjeta-subbloque">
+            <div class="barra-busqueda" style="margin-top:0;">
+              <label for="buscarProveedorLista">Buscar proveedor por nombre, RIF, contacto o categoría:</label>
+              <input type="text" id="buscarProveedorLista" placeholder="Ej. Distribuidora, J-12345678-9, Insumos...">
             </div>
 
-            <div class="tarjeta-admin-peligro"> <!-- Borrado total con doble confirmación -->
-                <h4 style="margin-top:0;color:#a71d2a;">⚠️ Limpiar Toda la Base de Datos (Dejar Como Nueva)</h4>
-                <p style="margin-bottom:8px;">
-                    Esta acción eliminará por completo todos los domiciliarios, productos, entradas/salidas e historial de órdenes guardados en este navegador.
-                </p>
-                <p style="margin-top:0;font-weight:bold;color:#721c24;">
-                    Al presionar el botón, el sistema te consultará dos veces si deseas continuar antes de borrar.
-                </p>
-                <button type="button" class="btn-limpiar-bd" id="btnLimpiarBaseDatos">🗑️ Limpiar Toda la Base de Datos</button>
+            <div class="contenedor-tabla">
+              <table class="tabla-datos">
+                <thead>
+                  <tr>
+                    <th>Proveedor</th>
+                    <th>RIF / Contacto</th>
+                    <th>Categoría</th>
+                    <th>Estado</th>
+                    <th>Cuentas</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaProveedores"></tbody>
+              </table>
             </div>
-        </section> <!-- Fin secAdministradores -->
+          </div>
+        </div>
 
-    </div> <!-- Fin .contenedor -->
+        <!-- TAB 2: ÓRDENES DE COMPRA / RECEPCIÓN -->
+        <div id="tabProvOrdenes" class="panel-tab-prov">
+          <div class="barra-pestanas-oc">
+            <button type="button" class="pestana-oc activa" data-vista-oc="ocVistaCrear">
+              <span>➕ Nueva OC</span>
+            </button>
+            <button type="button" class="pestana-oc" data-vista-oc="ocVistaPendientes">
+              <span>⏳ Pendientes</span>
+              <span class="badge-contador-oc" id="contadorOcPendientes">0</span>
+            </button>
+            <button type="button" class="pestana-oc" data-vista-oc="ocVistaRecepcion">
+              <span>📥 Recepción</span>
+              <span class="badge-contador-oc" id="contadorOcRecepcion">0</span>
+            </button>
+          </div>
 
-    <!-- Scripts en js/ y js/login/ -->
-    <script src="js/login/login.js"></script> <!-- Carga primero el login y las funciones de cuentas -->
-    <script src="js/login/registro.js"></script> <!-- Carga después la lógica de registro de nuevos usuarios -->
-    <script src="js/script.js"></script> <!-- Estado global, navegación, domiciliarios, productos y movimientos -->
-    <script src="js/dashboard.js"></script> <!-- Dashboard financiero -->
-    <script src="js/inventario.js"></script> <!-- Submenú, sub-vistas, buscador y filtros de inventario -->
-    <script src="js/clientes.js"></script> <!-- Clientes registrados, historial y autocompletado -->
-    <script src="js/ordenes.js"></script> <!-- Órdenes y relación de despacho PDF -->
-    <script src="js/pdf-export.js"></script> <!-- Generador de PDFs de expediente, despacho, factura e inventario -->
-    <script src="js/admin.js"></script> <!-- Panel de administración y limpieza total -->
-</body> <!-- Fin body -->
+          <!-- Vista OC 1: Crear OC -->
+          <div id="ocVistaCrear" class="contenido-vista-oc activa">
+            <form id="formOrdenCompraProv" class="estacion-card">
+              <div class="estacion-header">
+                <span class="estacion-badge">PASO 1</span>
+                <h4>Proveedor y Condiciones de Compra</h4>
+              </div>
 
-</html> <!-- Fin html -->
+              <div class="buscador-proveedor-oc">
+                <label for="ocProveedorSeleccionadoTexto">Proveedor seleccionado:</label>
+                <div class="selector-modal-proveedor">
+                  <input type="text" id="ocProveedorSeleccionadoTexto" readonly placeholder="Haz clic para buscar y seleccionar un proveedor...">
+                  <button type="button" class="btn-secundario" id="btnAbrirModalProveedorOC">🔎 Seleccionar Proveedor</button>
+                </div>
+                <input type="hidden" id="ocProveedorId" value="">
+                <input type="text" id="ocBuscarProveedorInput" placeholder="Filtro rápido opcional (nombre o RIF)..." style="margin-top:6px;">
+                <div id="listaResultadosProveedorOC" class="lista-resultados-oc-prov"></div>
+                <p id="textoProveedorElegidoOC" class="texto-prov-elegido-oc">Ningún proveedor seleccionado.</p>
+              </div>
+
+              <div class="grilla-dos-columnas">
+                <div class="slot-campo">
+                  <label for="ocMoneda">Moneda de la OC:</label>
+                  <select id="ocMoneda">
+                    <option value="USD">USD ($)</option>
+                    <option value="VES">Bolívares (Bs.)</option>
+                  </select>
+                </div>
+
+                <div class="slot-campo">
+                  <label for="ocCondicionPago">Condición de pago:</label>
+                  <select id="ocCondicionPago">
+                    <option value="Contado">Contado</option>
+                    <option value="Crédito 15 días">Crédito 15 días</option>
+                    <option value="Crédito 30 días">Crédito 30 días</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="tarjeta-item-box">
+                <div class="estacion-header-compacto">
+                  <span class="estacion-badge">PASO 2</span>
+                  <h4>Ítems de la Orden de Compra</h4>
+                </div>
+
+                <div class="fila-item-orden" style="margin-top:0;">
+                  <div class="campo-flex">
+                    <label for="ocItemCodigo">Código / SKU:</label>
+                    <input type="text" id="ocItemCodigo" placeholder="Ej. PROV-001">
+                  </div>
+                  <div class="campo-flex">
+                    <label for="ocItemNombre">Descripción del producto:</label>
+                    <input type="text" id="ocItemNombre" placeholder="Ej. Guantes nitrilo x100">
+                  </div>
+                  <div class="campo-corto">
+                    <label for="ocItemCantidad">Cantidad:</label>
+                    <input type="number" id="ocItemCantidad" min="1" value="1">
+                  </div>
+                  <div class="campo-corto">
+                    <label for="ocItemCosto">Costo unitario:</label>
+                    <input type="number" id="ocItemCosto" min="0" step="0.01" value="0.00">
+                  </div>
+                  <button type="button" class="btn-secundario" id="btnAgregarItemOC">➕ Agregar Ítem</button>
+                </div>
+
+                <div class="contenedor-tabla" style="margin-top:12px;">
+                  <table class="tabla-datos">
+                    <thead>
+                      <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Cant.</th>
+                        <th>Costo Unit.</th>
+                        <th>Subtotal</th>
+                        <th>Quitar</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tablaItemsOCActual"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="caja-resumen-oc">
+                Total estimado OC: <span id="ocTotalEstimadoTexto">$0.00</span>
+              </div>
+
+              <label for="ocNota">Nota de compra (opcional):</label>
+              <textarea id="ocNota" placeholder="Observaciones del pedido al proveedor..."></textarea>
+
+              <div class="barra-acciones-orden">
+                <button type="submit" class="btn-primario">💾 Emitir Orden de Compra</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Vista OC 2: Pendientes -->
+          <div id="ocVistaPendientes" class="contenido-vista-oc">
+            <div class="tarjeta-subbloque">
+              <h4>Órdenes de Compra Pendientes</h4>
+              <div class="contenedor-tabla">
+                <table class="tabla-datos">
+                  <thead>
+                    <tr>
+                      <th>N° OC / Fecha</th>
+                      <th>Proveedor</th>
+                      <th>Ítems</th>
+                      <th>Total</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablaOcPendientes"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vista OC 3: Recepción -->
+          <div id="ocVistaRecepcion" class="contenido-vista-oc">
+            <div class="tarjeta-subbloque">
+              <h4>Recepción de Mercancía y Órdenes Recibidas</h4>
+              <div class="contenedor-tabla">
+                <table class="tabla-datos">
+                  <thead>
+                    <tr>
+                      <th>N° OC / Fecha</th>
+                      <th>Proveedor</th>
+                      <th>Ítems Recibidos</th>
+                      <th>Total</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablaOcRecepcion"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: INVENTARIO DE PROVEEDORES -->
+        <div id="tabProvInventario" class="panel-tab-prov">
+          <div class="tarjeta-subbloque">
+            <div class="barra-busqueda" style="margin-top:0;">
+              <label for="buscarInventarioActualProv">Buscar en inventario recibido de proveedores:</label>
+              <input type="text" id="buscarInventarioActualProv" placeholder="Buscar por código, producto o proveedor...">
+            </div>
+
+            <div class="contenedor-tabla">
+              <table class="tabla-datos">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Proveedor</th>
+                    <th>Stock Recibido</th>
+                    <th>Último Costo</th>
+                    <th>Última OC</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaInventarioProveedores"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: CUENTAS POR PAGAR -->
+        <div id="tabProvPagos" class="panel-tab-prov">
+          <div class="tarjeta-subbloque">
+            <h4>Cuentas por Pagar a Proveedores</h4>
+            <div class="contenedor-tabla">
+              <table class="tabla-datos">
+                <thead>
+                  <tr>
+                    <th>N° OC / Referencia</th>
+                    <th>Proveedor</th>
+                    <th>Condición</th>
+                    <th>Monto Total</th>
+                    <th>Abonado</th>
+                    <th>Saldo Pendiente</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaCuentasPorPagar"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- APARTADO: TRABAJADORES (DOMICILIARIOS) -->
+    <section id="secDomiciliarios" class="seccion">
+      <h3 id="tituloFormDom">Registrar Domiciliario</h3>
+
+      <form id="formDomiciliario">
+        <input type="hidden" id="domEditandoId" value="">
+
+        <div class="subtitulo-bloque">1. Identidad y Contacto</div>
+
+        <label for="domNombre">Nombre completo:</label>
+        <input type="text" id="domNombre" required placeholder="Ej. Luis Mendoza">
+
+        <div class="bloque-documento">
+          <label for="domCedula">Cédula / Documento de identidad:</label>
+
+          <div class="fila-cedula">
+            <select id="domTipoCedula" class="select-tipo-cedula" required aria-label="Tipo de cédula">
+              <option value="Venezolano">Venezolano (V)</option>
+              <option value="Extranjero">Extranjero (E)</option>
+              <option value="Jurídico">Jurídico (J)</option>
+            </select>
+
+            <input type="text" id="domCedula" required placeholder="Ej. 12345678">
+          </div>
+
+          <label for="imgCedula">Subir imagen de la Cédula (opcional):</label>
+          <input type="file" id="imgCedula" accept="image/*">
+          <img id="previewCedula" class="preview-doc" alt="Vista previa cédula">
+        </div>
+
+        <label for="domEdad">Edad:</label>
+        <input type="number" id="domEdad" min="16" max="99" required placeholder="Ej. 28">
+
+        <label for="domTelefono">Teléfono de contacto:</label>
+        <input type="text" id="domTelefono" required placeholder="Ej. 0412-5550199">
+
+        <label for="domCorreo">Correo electrónico:</label>
+        <input type="email" id="domCorreo" required placeholder="Ej. luis.mendoza@correo.com">
+
+        <div class="subtitulo-bloque">2. Licencia, Vehículo y Documentación Vehicular</div>
+
+        <div class="bloque-documento">
+          <label for="domLicencia">¿Tiene licencia de conducir o está en trámite?:</label>
+          <select id="domLicencia" required>
+            <option value="">Selecciona una opción...</option>
+            <option value="Sí (Vigente)">Sí (Vigente)</option>
+            <option value="En trámite">En trámite</option>
+            <option value="No">No</option>
+          </select>
+
+          <label for="imgLicencia">Subir imagen de la Licencia de Conducir (opcional):</label>
+          <input type="file" id="imgLicencia" accept="image/*">
+          <img id="previewLicencia" class="preview-doc" alt="Vista previa licencia de conducir">
+        </div>
+
+        <label for="domVehiculo">Vehículo de reparto:</label>
+        <select id="domVehiculo" required>
+          <option value="">Selecciona...</option>
+          <option value="Moto">Moto</option>
+          <option value="Bicicleta">Bicicleta</option>
+          <option value="Auto">Auto</option>
+        </select>
+
+        <div class="bloque-documento">
+          <label for="domCarnetCirculacion">¿Cuenta con carnet de circulación del vehículo?:</label>
+          <select id="domCarnetCirculacion" required>
+            <option value="">Selecciona una opción...</option>
+            <option value="Sí">Sí</option>
+            <option value="En trámite">En trámite</option>
+            <option value="No">No</option>
+          </select>
+
+          <label for="imgCarnetCirculacion">Subir imagen del Carnet de Circulación (opcional):</label>
+          <input type="file" id="imgCarnetCirculacion" accept="image/*">
+          <img id="previewCarnetCirculacion" class="preview-doc" alt="Vista previa carnet de circulación">
+        </div>
+
+        <div class="bloque-documento">
+          <label for="domRcv">¿Cuenta con RCV (Seguro de Responsabilidad Civil) vigente?:</label>
+          <select id="domRcv" required>
+            <option value="">Selecciona una opción...</option>
+            <option value="Sí">Sí</option>
+            <option value="Por renovar">Por renovar</option>
+            <option value="No">No</option>
+          </select>
+
+          <label for="imgRcv">Subir imagen del RCV (opcional):</label>
+          <input type="file" id="imgRcv" accept="image/*">
+          <img id="previewRcv" class="preview-doc" alt="Vista previa RCV">
+        </div>
+
+        <div class="subtitulo-bloque">3. Salud y Certificado Médico</div>
+
+        <label for="domTieneEnfermedad">¿Tiene algún tipo de enfermedad?:</label>
+        <select id="domTieneEnfermedad" required>
+          <option value="">Selecciona una opción...</option>
+          <option value="No">No</option>
+          <option value="Sí">Sí</option>
+        </select>
+
+        <label for="domDetalleEnfermedad">Si respondió "Sí", ¿qué tipo de enfermedad padece?:</label>
+        <input type="text" id="domDetalleEnfermedad" disabled placeholder="Ej. Asma, hipertensión, alergia...">
+
+        <div class="bloque-documento">
+          <label for="domCertMedico">¿Cuenta con certificado médico vigente?:</label>
+          <select id="domCertMedico" required>
+            <option value="">Selecciona una opción...</option>
+            <option value="Sí">Sí</option>
+            <option value="En trámite">En trámite</option>
+            <option value="No">No</option>
+          </select>
+
+          <label for="imgCertMedico">Subir imagen del Certificado Médico (opcional):</label>
+          <input type="file" id="imgCertMedico" accept="image/*">
+          <img id="previewCertMedico" class="preview-doc" alt="Vista previa certificado médico">
+        </div>
+
+        <button type="submit" class="btn-accion" id="btnGuardarDom">Guardar Domiciliario</button>
+        <button type="button" class="btn-cancelar" id="btnCancelarDom">Cancelar Edición</button>
+      </form>
+
+      <h3>Lista de Domiciliarios Registrados</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre / Edad</th>
+            <th>Cédula (Foto)</th>
+            <th>Contacto (Tel / Correo)</th>
+            <th>Licencia (Foto)</th>
+            <th>Vehículo / Carnet / RCV</th>
+            <th>Salud y Cert. Médico</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tablaDomiciliarios"></tbody>
+      </table>
+    </section>
+
+    <!-- APARTADO: ADMINISTRADORES -->
+    <section id="secAdministradores" class="seccion">
+      <h3>🛡️ Panel de Administradores — Estado de la Base de Datos Local</h3>
+      <p>Desde este apartado puedes revisar cuántos registros hay almacenados y restablecer toda la aplicación a su estado inicial.</p>
+
+      <div id="cajaRegistroAdmin">
+        <h4 style="margin-top:0;">➕ Registrar Nuevo Usuario</h4>
+
+        <label for="inputNuevoUsuarioAdmin">Nombre de usuario:</label>
+        <input type="text" id="inputNuevoUsuarioAdmin" placeholder="Ej. Carlos">
+
+        <label for="inputNuevaClaveAdmin">Contraseña:</label>
+        <input type="password" id="inputNuevaClaveAdmin" placeholder="Ingresa una contraseña">
+
+        <label for="selectRolNuevoUsuario">Rol de la cuenta:</label>
+        <select id="selectRolNuevoUsuario">
+          <option value="usuario">Usuario (restringido)</option>
+          <option value="administrador">Administrador (acceso completo)</option>
+        </select>
+
+        <button type="button" class="btn-accion" id="btnGuardarUsuarioAdmin">Guardar Usuario</button>
+        <p id="mensajeRegistroAdmin" class="mensaje-error-login"></p>
+      </div>
+
+      <div id="panelGestionUsuariosAdmin">
+        <h4 style="margin-top:0;">👥 Usuarios Registrados</h4>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol Actual</th>
+              <th>Cambiar Rol</th>
+              <th>Eliminar</th>
+            </tr>
+          </thead>
+          <tbody id="tablaUsuariosAdmin"></tbody>
+        </table>
+        <p id="mensajeGestionUsuarios" class="mensaje-error-login"></p>
+
+        <div id="cajaConfirmarEliminarUsuario" style="display:none;margin-top:14px;padding:12px;border:1px solid #d9534f;border-radius:6px;background:#2a1215;">
+          <p id="textoConfirmarEliminarUsuario" style="margin-top:0;font-weight:bold;color:#fca5a5;"></p>
+          <input type="hidden" id="usuarioPendienteEliminar" value="">
+
+          <label for="inputClaveConfirmarEliminar">Ingresa tu contraseña de administrador para confirmar:</label>
+          <input type="password" id="inputClaveConfirmarEliminar" placeholder="Contraseña del administrador activo">
+
+          <div style="margin-top:10px;">
+            <button type="button" class="btn-limpiar-bd" id="btnConfirmarEliminarUsuario">✅ Confirmar Eliminación</button>
+            <button type="button" class="btn-cancelar" style="display:inline-block;margin-left:8px;" id="btnCancelarEliminarUsuario">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="resumen-bd">
+        <div class="caja-contador">
+          <strong>🛵 Domiciliarios:</strong> <span id="adminCountDomiciliarios">0</span>
+        </div>
+        <div class="caja-contador">
+          <strong>📦 Productos en Stock:</strong> <span id="adminCountProductos">0</span>
+        </div>
+        <div class="caja-contador">
+          <strong>🔄 Movimientos:</strong> <span id="adminCountMovimientos">0</span>
+        </div>
+        <div class="caja-contador">
+          <strong>🧾 Órdenes:</strong> <span id="adminCountOrdenes">0</span>
+        </div>
+      </div>
+
+      <div class="tarjeta-admin-peligro">
+        <h4 style="margin-top:0;color:#fca5a5;">⚠️ Limpiar Toda la Base de Datos (Dejar Como Nueva)</h4>
+        <p style="margin-bottom:8px;">
+          Esta acción eliminará por completo todos los domiciliarios, productos, entradas/salidas e historial de órdenes guardados en este navegador.
+        </p>
+        <p style="margin-top:0;font-weight:bold;color:#fecaca;">
+          Al presionar el botón, el sistema te consultará dos veces si deseas continuar antes de borrar.
+        </p>
+        <button type="button" class="btn-limpiar-bd" id="btnLimpiarBaseDatos">🗑️ Limpiar Toda la Base de Datos</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- DIÁLOGOS MODALES DEL MÓDULO DE PROVEEDORES -->
+  <dialog id="modalFichaProveedor" class="modal-ficha-prov">
+    <div class="cabecera-modal-prov">
+      <h3 id="tituloModalFichaProv">Ficha de Proveedor</h3>
+      <span id="badgeModoFichaProv" class="badge-modo-prov">Nuevo</span>
+    </div>
+
+    <div class="pestanas-modal-prov">
+      <button type="button" class="pestana-ficha-btn activa" data-ficha-tab="fichaDatos">Datos Generales</button>
+      <button type="button" class="pestana-ficha-btn" data-ficha-tab="fichaContacto">Contacto y Pago</button>
+      <button type="button" class="pestana-ficha-btn" data-ficha-tab="fichaCuentas">Cuentas Bancarias</button>
+    </div>
+
+    <form id="formFichaProveedor">
+      <input type="hidden" id="provEditandoId" value="">
+
+      <div id="fichaDatos" class="panel-ficha-prov">
+        <label for="provNombre">Razón social / Nombre:</label>
+        <input type="text" id="provNombre" required placeholder="Ej. Distribuidora Central C.A.">
+
+        <label for="provRif">RIF:</label>
+        <input type="text" id="provRif" required placeholder="Ej. J-40123456-7">
+
+        <label for="provCategoria">Categoría:</label>
+        <input type="text" id="provCategoria" placeholder="Ej. Insumos médicos, repuestos...">
+
+        <label for="provEstado">Estado:</label>
+        <select id="provEstado">
+          <option value="Activo">Activo</option>
+          <option value="Inactivo">Inactivo</option>
+        </select>
+      </div>
+
+      <div id="fichaContacto" class="panel-ficha-prov" style="display:none;">
+        <label for="provTelefono">Teléfono:</label>
+        <input type="text" id="provTelefono" placeholder="Ej. 0212-5550123">
+
+        <label for="provCorreo">Correo electrónico:</label>
+        <input type="email" id="provCorreo" placeholder="Ej. compras@proveedor.com">
+
+        <label for="provDireccion">Dirección:</label>
+        <textarea id="provDireccion" placeholder="Dirección fiscal o almacén..."></textarea>
+
+        <label for="provCondicionPago">Condición de pago habitual:</label>
+        <input type="text" id="provCondicionPago" placeholder="Ej. Contado o Crédito 15 días">
+      </div>
+
+      <div id="fichaCuentas" class="panel-ficha-prov" style="display:none;">
+        <label for="provBancoNombre">Banco / Billetera:</label>
+        <input type="text" id="provBancoNombre" placeholder="Ej. Banesco / Zelle / Binance">
+
+        <label for="provBancoNumero">Número de cuenta / Teléfono / Correo:</label>
+        <input type="text" id="provBancoNumero" placeholder="Ej. 0134-0000-00-0000000000">
+
+        <button type="button" class="btn-secundario" id="btnAgregarCuentaProv" style="margin-top:10px;">➕ Agregar Cuenta</button>
+
+        <div id="listaCuentasProveedor" class="lista-cuentas-prov"></div>
+      </div>
+
+      <div class="botones-modal">
+        <button type="button" class="btn-secundario" id="btnCerrarModalFichaProv">Cancelar</button>
+        <button type="submit" class="btn-primario">💾 Guardar Proveedor</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="modalBuscarProveedor" class="modal-buscador-prov">
+    <div class="cabecera-modal-prov">
+      <h3>🔍 Buscar Proveedor</h3>
+      <button type="button" class="btn-secundario" id="btnCerrarModalBuscarProv">Cerrar</button>
+    </div>
+
+    <input type="search" id="inputBuscarProveedorModal" placeholder="Escribe nombre o RIF del proveedor...">
+    <div id="listaResultadosBuscarProv" class="lista-resultados-buscar-prov"></div>
+
+    <div class="botones-modal">
+      <button type="button" class="btn-secundario" id="btnLimpiarSeleccionProv">Limpiar selección</button>
+    </div>
+  </dialog>
+
+  <dialog id="modalSeleccionarProveedorOC" class="modal-buscador-prov">
+    <div class="cabecera-modal-prov">
+      <h3>🔎 Seleccionar Proveedor para Orden de Compra</h3>
+      <button type="button" class="btn-secundario" id="btnCerrarModalProveedorOC">Cerrar</button>
+    </div>
+
+    <label for="inputBuscarProveedorOCModal">Buscar por nombre, RIF o estado:</label>
+    <input type="search" id="inputBuscarProveedorOCModal" placeholder="Escribe para filtrar proveedores...">
+    <div id="listaResultadosProveedorOCModal"></div>
+
+    <div class="botones-modal">
+      <button type="button" class="btn-secundario" id="btnCancelarModalProveedorOC">Cancelar</button>
+    </div>
+  </dialog>
+
+  <!-- Scripts modulares en js/, js/login/ y js/inventario/ -->
+  <script src="js/login/login.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/inventario/proveedores.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/ordenes.js"></script>
+  <script src="js/inventario/inventario.js"></script>
+  <script src="js/pdf-export.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+
+</html>

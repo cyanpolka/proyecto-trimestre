@@ -1,0 +1,550 @@
+/* =========================================================================
+   MÓDULO DE PROVEEDORES Y COMPRAS — PALETA ÍNDIGO ELÉCTRICO / CIAN (NEXSTOCK)
+   Archivo: css/proveedores.css
+   ========================================================================= */
+
+#vistaInvProveedores .encabezado-subvista {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #1f2937;
+}
+
+#vistaInvProveedores .encabezado-subvista h2 {
+  margin: 0;
+  color: #ffffff;
+}
+
+#vistaInvProveedores .acciones-proveedores {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#vistaInvProveedores .btn-primario,
+#modalFichaProveedor .btn-primario {
+  padding: 9px 14px;
+  background-color: #4f46e5;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#vistaInvProveedores .btn-primario:hover,
+#modalFichaProveedor .btn-primario:hover {
+  background-color: #4338ca;
+}
+
+#vistaInvProveedores .btn-secundario,
+#modalFichaProveedor .btn-secundario,
+#modalBuscarProveedor .btn-secundario,
+#modalSeleccionarProveedorOC .btn-secundario {
+  padding: 8px 13px;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#vistaInvProveedores .btn-secundario:hover,
+#modalFichaProveedor .btn-secundario:hover,
+#modalBuscarProveedor .btn-secundario:hover,
+#modalSeleccionarProveedorOC .btn-secundario:hover {
+  border-color: #06b6d4;
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+#vistaInvProveedores .btn-peligro {
+  padding: 9px 14px;
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#vistaInvProveedores .btn-peligro:hover {
+  background-color: #b91c1c;
+}
+
+/* =========================================================================
+   SUB-PESTAÑAS PRINCIPALES DE PROVEEDORES (4 SECCIONES)
+   ========================================================================= */
+#vistaInvProveedores .tabs-proveedores {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #334155;
+}
+
+#vistaInvProveedores .tab-prov-btn {
+  padding: 8px 14px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background-color: #0f172a;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#vistaInvProveedores .tab-prov-btn:hover {
+  border-color: #06b6d4;
+  color: #ffffff;
+}
+
+#vistaInvProveedores .tab-prov-btn.activa {
+  background-color: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+.panel-tab-prov:not(.activa) {
+  display: none !important;
+}
+
+#vistaInvProveedores .panel-tab-prov.activa {
+  display: block !important;
+}
+
+/* =========================================================================
+   BARRA DE 3 PESTAÑAS INTERNAS EN ÓRDENES DE COMPRA / RECEPCIÓN
+   ========================================================================= */
+.barra-pestanas-oc {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.pestana-oc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.pestana-oc:hover {
+  color: #ffffff;
+  background-color: rgba(79, 70, 229, 0.14);
+}
+
+.pestana-oc.activa {
+  background-color: #1e293b;
+  color: #ffffff;
+  border-bottom-color: #06b6d4;
+}
+
+.badge-contador-oc {
+  background-color: #4f46e5;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.contenido-vista-oc:not(.activa) {
+  display: none !important;
+}
+
+#vistaInvProveedores .contenido-vista-oc.activa {
+  display: block !important;
+}
+
+@media (max-width: 720px) {
+  .barra-pestanas-oc {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================================
+   TARJETAS, ESTACIONES Y CAMPO DE TASA MANUAL
+   ========================================================================= */
+#vistaInvProveedores .fila-tasa-manual {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+
+#vistaInvProveedores .fila-tasa-manual label {
+  margin: 0;
+}
+
+#vistaInvProveedores .fila-tasa-manual input {
+  max-width: 150px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.estacion-card,
+.tarjeta-subbloque {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  margin-bottom: 14px;
+}
+
+.estacion-header,
+.estacion-header-compacto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.estacion-header h4,
+.estacion-header-compacto h4 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.estacion-badge {
+  background-color: #4f46e5;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.tarjeta-item-box {
+  background-color: #0f172a;
+  border: 1px dashed #475569;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 12px;
+}
+
+.caja-resumen-oc {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: #0f172a;
+  border: 1px solid #4f46e5;
+  border-left: 4px solid #06b6d4;
+  color: #22d3ee;
+  font-weight: 700;
+}
+
+/* =========================================================================
+   BUSCADORES EN VIVO DE PROVEEDORES E INVENTARIO ACTUAL
+   ========================================================================= */
+.buscador-proveedor-oc {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.lista-resultados-oc-prov {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.item-prov-oc-resultado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.item-prov-oc-resultado:hover {
+  border-color: #06b6d4;
+  background-color: #1e1b4b;
+}
+
+.texto-prov-elegido-oc {
+  margin: 8px 0 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #a5b4fc;
+}
+
+.texto-vacio-oc-prov {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+/* =========================================================================
+   TABLAS Y BADGES DE ESTADO EN PROVEEDORES
+   ========================================================================= */
+#vistaInvProveedores .contenedor-tabla {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+
+#vistaInvProveedores .tabla-datos {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0;
+  background-color: #0f172a;
+}
+
+#vistaInvProveedores .tabla-datos thead th {
+  background-color: #1e1b4b;
+  color: #c7d2fe;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 2px solid #475569;
+}
+
+#vistaInvProveedores .tabla-datos td {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 13px;
+  border-bottom: 1px solid #334155;
+}
+
+#vistaInvProveedores .tabla-datos tbody tr:hover {
+  background-color: #1e293b;
+}
+
+#vistaInvProveedores .badge-activo,
+#vistaInvProveedores .badge-inactivo {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#vistaInvProveedores .badge-activo {
+  background-color: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+#vistaInvProveedores .badge-inactivo {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+#vistaInvProveedores .celda-acciones-prov {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#vistaInvProveedores .celda-acciones-prov button {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* =========================================================================
+   MODALES (<dialog>): FICHA, BUSCADOR Y SELECTOR DE OC
+   ========================================================================= */
+dialog#modalFichaProveedor.modal-ficha-prov,
+dialog#modalBuscarProveedor.modal-buscador-prov,
+dialog#modalSeleccionarProveedorOC {
+  width: min(94vw, 540px);
+  padding: 20px;
+  border: 1px solid #4f46e5;
+  border-radius: 12px;
+  background-color: #111827;
+  color: #f9fafb;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+}
+
+dialog#modalFichaProveedor.modal-ficha-prov::backdrop,
+dialog#modalBuscarProveedor.modal-buscador-prov::backdrop,
+dialog#modalSeleccionarProveedorOC::backdrop {
+  background-color: rgba(9, 13, 22, 0.78);
+}
+
+#modalFichaProveedor .cabecera-modal-prov,
+#modalBuscarProveedor .cabecera-modal-prov,
+#modalSeleccionarProveedorOC .cabecera-modal-prov {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+#modalFichaProveedor .cabecera-modal-prov h3,
+#modalBuscarProveedor .cabecera-modal-prov h3,
+#modalSeleccionarProveedorOC .cabecera-modal-prov h3 {
+  margin: 0;
+  color: #ffffff;
+}
+
+#modalFichaProveedor .badge-modo-prov {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: rgba(79, 70, 229, 0.3);
+  color: #c7d2fe;
+}
+
+#modalFichaProveedor .pestanas-modal-prov {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #374151;
+  padding-bottom: 8px;
+}
+
+#modalFichaProveedor .pestana-ficha-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid #374151;
+  background-color: #1f2937;
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+#modalFichaProveedor .pestana-ficha-btn.activa {
+  background-color: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+#modalFichaProveedor label,
+#modalSeleccionarProveedorOC label[for="inputBuscarProveedorOCModal"] {
+  display: block;
+  margin-top: 9px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #c7d2fe;
+}
+
+#modalFichaProveedor .lista-cuentas-prov,
+.lista-resultados-buscar-prov,
+#listaResultadosProveedorOCModal {
+  margin-top: 12px;
+  max-height: 250px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#modalFichaProveedor .item-cuenta-prov,
+.item-resultado-prov,
+#listaResultadosProveedorOCModal .item-prov-oc-modal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background-color: #1f2937;
+  border: 1px solid #374151;
+  color: #f9fafb;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.item-resultado-prov,
+#listaResultadosProveedorOCModal .item-prov-oc-modal {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.item-resultado-prov:hover,
+#listaResultadosProveedorOCModal .item-prov-oc-modal:hover {
+  border-color: #06b6d4;
+  background-color: rgba(79, 70, 229, 0.24);
+}
+
+#listaResultadosProveedorOCModal .nombre-resultado-prov {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#listaResultadosProveedorOCModal .meta-resultado-prov {
+  font-size: 12px;
+  color: #c7d2fe;
+}
+
+#modalFichaProveedor .botones-modal,
+#modalBuscarProveedor .botones-modal,
+#modalSeleccionarProveedorOC .botones-modal {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.selector-modal-proveedor {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.selector-modal-proveedor input[readonly] {
+  flex: 1;
+  min-width: 200px;
+  cursor: pointer;
+}

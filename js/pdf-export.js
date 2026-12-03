@@ -1,790 +1,840 @@
-// ==========================================
-// MÓDULO DE EXPORTACIÓN PDF (DOMICILIARIOS, DESPACHO, FACTURA E INVENTARIO)
-// ==========================================
+// ============================================================================
+// MÓDULO DE EXPORTACIÓN E IMPRESIÓN PDF: js/pdf-export.js
+// Genera vistas imprimibles (ventana emergente + window.print()) para:
+// 1) Guía de Paquete (105mm x 148mm ordenada por flujo logístico + SVG + logo)
+// 2) Expediente de Domiciliario (A4 con datos, salud y fotos)
+// 3) Relación de Despacho y Entrega (A4 con cliente, asignación, ítems y firmas)
+// 4) Comprobante de Pedido / Factura / Nota de Entrega (A4 para el cliente)
+// 5) Reporte de Inventario Actual (A4 filtrado o completo)
+// Incluye además alias compatibles con los botones de js/ordenes.js.
+// ============================================================================
 
-(function () {
-    if (typeof window.limpiarTextoPDF !== 'function') {
-        window.limpiarTextoPDF = function (texto) {
-            return String(texto ?? '')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/ñ/g, 'n')
-                .replace(/Ñ/g, 'N')
-                .replace(/[^\x20-\x7E]/g, '')
-                .replace(/\\/g, '\\\\')
-                .replace(/\(/g, '\\(')
-                .replace(/\)/g, '\\)');
+/**
+ * Escapa caracteres especiales para evitar romper el HTML del documento imprimible.
+ * @param {*} texto
+ * @returns {string}
+ */
+function escaparHTMLSeguro(texto) { // Sanitiza cadenas antes de interpolarlas en HTML
+  return String(texto ?? '-') // Convierte null/undefined a guion por defecto
+    .replace(/&/g, '&amp;') // Escapa ampersand
+    .replace(/</g, '&lt;') // Escapa menor que
+    .replace(/>/g, '&gt;') // Escapa mayor que
+    .replace(/"/g, '&quot;') // Escapa comillas dobles
+    .replace(/'/g, '&#39;'); // Escapa comilla simple
+}
+
+/**
+ * Resuelve la URL absoluta del logo NexStock para ventanas emergentes.
+ * @returns {string}
+ */
+function obtenerLogoAppURL() { // Construye la ruta completa hacia css/NexStock.png
+  try { // Intenta resolver desde window.location.href
+    return new URL('css/NexStock.png', window.location.href).href; // Devuelve URL absoluta
+  } catch (error) { // Si falla la construcción de URL
+    return 'css/NexStock.png'; // Usa ruta relativa de respaldo
+  }
+}
+
+/**
+ * Genera un código de barras SVG decorativo/visual a partir del código de orden.
+ * @param {string} textoCodigo
+ * @returns {string}
+ */
+function generarSVGBarcodeSimple(textoCodigo) { // Construye barras SVG según códigos ASCII del texto
+  const cadena = String(textoCodigo || 'ORD-000').trim().toUpperCase(); // Normaliza código en mayúsculas
+  const barras = [2, 1, 2, 1, 3, 1]; // Patrón inicial de barras/espacios
+
+  for (let i = 0; i < cadena.length; i++) { // Recorre cada carácter del código
+    const codigo = cadena.charCodeAt(i); // Obtiene código ASCII del carácter
+    const b1 = (codigo % 3) + 1; // Ancho de primera barra
+    const e1 = ((codigo >> 2) % 2) + 1; // Ancho de primer espacio
+    const b2 = ((codigo >> 4) % 3) + 1; // Ancho de segunda barra
+    const e2 = ((codigo >> 6) % 2) + 1; // Ancho de segundo espacio
+    barras.push(b1, e1, b2, e2); // Agrega secuencia al arreglo
+  }
+
+  barras.push(2, 1, 3, 1, 2); // Patrón final de cierre
+
+  let posX = 0; // Posición horizontal acumulada en viewBox
+  const rectangulos = []; // Lista de elementos <rect> a renderizar
+
+  for (let j = 0; j < barras.length; j++) { // Recorre alternando barras y espacios
+    const ancho = barras[j] * 2; // Escala el ancho de cada barra/espacio
+    if (j % 2 === 0) { // Índices pares dibujan barra negra
+      rectangulos.push(`<rect x="${posX}" y="0" width="${ancho}" height="52" fill="#000"/>`);
+    }
+    posX += ancho; // Avanza cursor horizontal
+  }
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${posX} 52" width="100%" height="52" preserveAspectRatio="none" aria-label="Código de barras ${escaparHTMLSeguro(cadena)}">
+      ${rectangulos.join('')}
+    </svg>
+  `; // Retorna SVG listo para incrustar
+}
+
+/**
+ * Abre una ventana emergente con estilos de impresión y dispara window.print().
+ * @param {string} tituloDocumento
+ * @param {string} contenidoHTML
+ * @param {string} [estiloPaginaPersonalizado]
+ */
+function abrirVentanaImpresionPDF(tituloDocumento, contenidoHTML, estiloPaginaPersonalizado) { // Crea vista imprimible en nueva ventana
+  const ventana = window.open('', '_blank', 'width=900,height=720'); // Abre ventana emergente
+  if (!ventana) { // Si el navegador bloquea popups
+    alert('El navegador bloqueó la ventana emergente. Permite las ventanas emergentes para generar el PDF.');
+    return; // Detiene la ejecución
+  }
+
+  const cssPagina = estiloPaginaPersonalizado || `
+    @page { size: A4; margin: 14mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 0; font-size: 13px; }
+    .encabezado-pdf { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #1e1e2f; padding-bottom: 10px; margin-bottom: 16px; }
+    .encabezado-pdf h1 { margin: 0; font-size: 20px; color: #1e1e2f; }
+    .subtitulo-pdf { color: #555; font-size: 12px; margin-top: 3px; }
+    .etiqueta-pdf { background: #1e1e2f; color: #fff; padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+    .bloque { border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin-bottom: 14px; background: #fff; }
+    .bloque h2 { margin: 0 0 8px 0; font-size: 14px; color: #0056b3; border-bottom: 1px solid #e0e0e0; padding-bottom: 4px; text-transform: uppercase; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+    .dato { margin-bottom: 4px; }
+    .dato strong { color: #222; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #ccc; padding: 7px 8px; text-align: left; font-size: 12px; }
+    th { background: #1e1e2f; color: #fff; }
+    .total-box { text-align: right; font-size: 16px; font-weight: bold; margin-top: 10px; color: #0f5132; }
+    .grid-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+    .caja-foto { border: 1px solid #bbb; border-radius: 6px; padding: 8px; text-align: center; page-break-inside: avoid; }
+    .caja-foto img { max-width: 100%; max-height: 185px; object-fit: contain; border-radius: 4px; margin-top: 6px; }
+    .sin-foto { color: #777; font-style: italic; padding: 20px 0; }
+    .pie-firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 36px; text-align: center; }
+    .linea-firma { border-top: 1px solid #333; padding-top: 6px; font-size: 12px; }
+    .barra-no-imprimir { background: #f0f4f8; padding: 10px; text-align: right; border-bottom: 1px solid #ccc; margin-bottom: 14px; }
+    .btn-print { background: #198754; color: #fff; border: none; padding: 8px 14px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    @media print { .barra-no-imprimir { display: none; } }
+  `; // CSS por defecto tamaño A4 para documentos y reportes
+
+  ventana.document.open(); // Abre flujo de escritura en la ventana emergente
+  ventana.document.write(`
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <title>${escaparHTMLSeguro(tituloDocumento)}</title>
+      <style>${cssPagina}</style>
+    </head>
+    <body>
+      <div class="barra-no-imprimir">
+        <button class="btn-print" onclick="window.print()">🖨️ Guardar como PDF / Imprimir</button>
+      </div>
+      ${contenidoHTML}
+      <script>
+        window.onload = function () {
+          setTimeout(function () { window.print(); }, 350);
         };
-    }
+      <\/script>
+    </body>
+    </html>
+  `); // Escribe HTML completo del documento
+  ventana.document.close(); // Finaliza la escritura del documento
+}
 
-    if (typeof window.limpiarNombreArchivo !== 'function') {
-        window.limpiarNombreArchivo = function (nombre) {
-            const limpio = String(nombre || 'archivo')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/[^a-zA-Z0-9_-]+/g, '_')
-                .replace(/^_+|_+$/g, '');
-            return limpio || 'archivo';
-        };
-    }
+/**
+ * Busca una orden desde window.ordenes o localStorage ('app_ordenes').
+ * @param {string} idOrden
+ * @returns {Object|undefined}
+ */
+function obtenerOrdenPorId(idOrden) { // Localiza el objeto de orden por su ID
+  const listaOrdenes = Array.isArray(window.ordenes) // Usa arreglo global si existe
+    ? window.ordenes
+    : (JSON.parse(localStorage.getItem('app_ordenes')) || []); // Si no, lee localStorage
+  return listaOrdenes.find(o => String(o.id) === String(idOrden)); // Devuelve la orden coincidente
+}
 
-    function formatearBolivaresPDF(montoBs) {
-        if (typeof window.formatearBs === 'function') {
-            return window.formatearBs(montoBs);
-        }
-        return (
-            Number(montoBs || 0).toLocaleString('es-VE', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }) + ' Bs.'
-        );
-    }
+/**
+ * Extrae datos del cliente soportando tanto campos planos (clienteNombre) como objeto (cliente.nombre).
+ * @param {Object} ord
+ * @returns {{ nombre: string, cedula: string, telefono: string, ubicacion: string }}
+ */
+function obtenerDatosClienteOrden(ord) { // Normaliza los datos del destinatario de una orden
+  return {
+    nombre: ord?.clienteNombre || ord?.cliente?.nombre || '-',
+    cedula: ord?.clienteCedula || ord?.cliente?.cedula || '-',
+    telefono: ord?.clienteTelefono || ord?.cliente?.telefono || '-',
+    ubicacion: ord?.clienteUbicacion || ord?.cliente?.ubicacion || '-'
+  };
+}
 
-    function obtenerTasaReferenciaOrden(orden) {
-        const tasaPago = Number(orden?.pago?.tasaAplicada || 0);
-        if (Number.isFinite(tasaPago) && tasaPago > 0) return tasaPago;
+/**
+ * Normaliza los datos del domiciliario o modalidad de retiro en sede de una orden.
+ * @param {Object} ord
+ * @returns {{ nombre: string, cedula: string, telefono: string, vehiculo: string, esSede: boolean }}
+ */
+function obtenerAsignacionOrden(ord) { // Busca datos completos en window.domiciliarios o usa los guardados en la orden
+  const esSede =
+    ord?.retiroEnSede === true ||
+    ord?.domiciliario?.id === 'RETIRO_SEDE' ||
+    ord?.domiciliarioId === '__RETIRO_EN_SEDE__' ||
+    ord?.domiciliarioId === 'RETIRO_SEDE' ||
+    ord?.domiciliarioId === 'retiro-en-sede' ||
+    String(ord?.domiciliarioNombre || '').includes('Retiro en Sede');
 
-        const tasaDiaOrden = Number(orden?.tasaDia || orden?.tasaBCV || orden?.tasaAplicada || 0);
-        if (Number.isFinite(tasaDiaOrden) && tasaDiaOrden > 0) return tasaDiaOrden;
-
-        return 0;
-    }
-
-    function textoABytes(texto) {
-        const bytes = new Uint8Array(texto.length);
-        for (let i = 0; i < texto.length; i++) {
-            bytes[i] = texto.charCodeAt(i) & 0xff;
-        }
-        return bytes;
-    }
-
-    function concatenarBytes(listaArreglos) {
-        let longitudTotal = 0;
-        listaArreglos.forEach((arr) => {
-            longitudTotal += arr.length;
-        });
-
-        const resultado = new Uint8Array(longitudTotal);
-        let desplazamiento = 0;
-        listaArreglos.forEach((arr) => {
-            resultado.set(arr, desplazamiento);
-            desplazamiento += arr.length;
-        });
-        return resultado;
-    }
-
-    function dispararDescargaBlobPDF(blobPDF, nombreArchivo) {
-        const urlPDF = URL.createObjectURL(blobPDF);
-        const enlace = document.createElement('a');
-        enlace.href = urlPDF;
-        enlace.download = nombreArchivo;
-        document.body.appendChild(enlace);
-        enlace.click();
-        document.body.removeChild(enlace);
-
-        setTimeout(function () {
-            URL.revokeObjectURL(urlPDF);
-        }, 1000);
-    }
-
-    function prepararImagenParaPDF(dataURL) {
-        return new Promise(function (resolve) {
-            if (!dataURL) {
-                resolve(null);
-                return;
-            }
-
-            const img = new Image();
-            img.onload = function () {
-                const maxAncho = 900;
-                let ancho = img.width;
-                let alto = img.height;
-
-                if (ancho > maxAncho) {
-                    alto = Math.round((alto * maxAncho) / ancho);
-                    ancho = maxAncho;
-                }
-
-                const canvas = document.createElement('canvas');
-                canvas.width = ancho;
-                canvas.height = alto;
-
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(0, 0, ancho, alto);
-                ctx.drawImage(img, 0, 0, ancho, alto);
-
-                const jpegDataURL = canvas.toDataURL('image/jpeg', 0.85);
-                const base64 = jpegDataURL.split(',')[1];
-                const binarioStr = atob(base64);
-                const bytesJPEG = new Uint8Array(binarioStr.length);
-
-                for (let i = 0; i < binarioStr.length; i++) {
-                    bytesJPEG[i] = binarioStr.charCodeAt(i);
-                }
-
-                resolve({
-                    bytes: bytesJPEG,
-                    width: ancho,
-                    height: alto
-                });
-            };
-
-            img.onerror = function () {
-                resolve(null);
-            };
-
-            img.src = dataURL;
-        });
-    }
-
-    window.descargarPDFDomiciliario = async function (id) {
-        if (!Array.isArray(window.domiciliarios)) return;
-        const dom = window.domiciliarios.find((d) => String(d.id) === String(id));
-        if (!dom) return;
-
-        const textoEnfermedad =
-            dom.tieneEnfermedad === 'Sí'
-                ? `Si (${dom.detalleEnfermedad || 'No especificado'})`
-                : 'No';
-
-        const [jpegCedula, jpegLicencia, jpegCarnet, jpegRcv, jpegCertMedico] = await Promise.all([
-            prepararImagenParaPDF(dom.imgCedula),
-            prepararImagenParaPDF(dom.imgLicencia),
-            prepararImagenParaPDF(dom.imgCarnetCirculacion),
-            prepararImagenParaPDF(dom.imgRcv),
-            prepararImagenParaPDF(dom.imgCertMedico)
-        ]);
-
-        const [pr, pg, pb] = [0.09, 0.27, 0.53];
-        const [sr, sg, sb] = [0.94, 0.97, 1.0];
-
-        let streamPag1 = '';
-        streamPag1 += `${pr} ${pg} ${pb} rg\n`;
-        streamPag1 += `40 712 532 58 re\nf\n`;
-        streamPag1 += `1 1 1 rg\n`;
-        streamPag1 += `BT\n/F1 15 Tf\n54 742 Td\n(${window.limpiarTextoPDF('EXPEDIENTE DE DOMICILIARIO — ' + dom.nombre)}) Tj\nET\n`;
-        streamPag1 += `BT\n/F1 9.5 Tf\n54 723 Td\n(${window.limpiarTextoPDF('Registrado: ' + (dom.fecha || '-') + '  |  ID: ' + dom.id)}) Tj\nET\n`;
-
-        function dibujarTarjetaPag1(tituloTarjeta, lineas, yArriba) {
-            const altoTarjeta = 26 + lineas.length * 15;
-            const yAbajo = yArriba - altoTarjeta;
-
-            streamPag1 += `${sr} ${sg} ${sb} rg\n`;
-            streamPag1 += `40 ${yAbajo} 532 ${altoTarjeta} re\nf\n`;
-            streamPag1 += `0.76 0.81 0.88 RG\n0.8 w\n40 ${yAbajo} 532 ${altoTarjeta} re\nS\n`;
-
-            streamPag1 += `${pr} ${pg} ${pb} rg\n`;
-            streamPag1 += `BT\n/F1 10.5 Tf\n52 ${yArriba - 16} Td\n(${window.limpiarTextoPDF(tituloTarjeta)}) Tj\nET\n`;
-
-            streamPag1 += `0.15 0.18 0.22 rg\n`;
-            let yLinea = yArriba - 32;
-            lineas.forEach(function (txt) {
-                streamPag1 += `BT\n/F1 9.5 Tf\n52 ${yLinea} Td\n(${window.limpiarTextoPDF(txt)}) Tj\nET\n`;
-                yLinea -= 15;
-            });
-
-            return yAbajo - 12;
-        }
-
-        let cursorY1 = 692;
-        cursorY1 = dibujarTarjetaPag1(
-            '1. IDENTIDAD Y CONTACTO',
-            [
-                `Nombre completo: ${dom.nombre}   |   Edad: ${dom.edad} anos`,
-                `Cedula / Documento: ${dom.cedulaCompleta} (${dom.tipoCedula})`,
-                `Telefono: ${dom.telefono}   |   Correo: ${dom.correo}`
-            ],
-            cursorY1
-        );
-
-        cursorY1 = dibujarTarjetaPag1(
-            '2. LICENCIA, VEHICULO Y DOCUMENTACION VEHICULAR',
-            [
-                `Licencia de conducir: ${dom.licencia}   |   Vehiculo de reparto: ${dom.vehiculo}`,
-                `Carnet de circulacion: ${dom.carnetCirculacion}`,
-                `RCV (Seguro de Responsabilidad Civil): ${dom.rcv}`
-            ],
-            cursorY1
-        );
-
-        cursorY1 = dibujarTarjetaPag1(
-            '3. SALUD Y CERTIFICADO MEDICO',
-            [
-                `Enfermedad o condicion medica: ${textoEnfermedad}`,
-                `Certificado medico vigente: ${dom.certMedico}`
-            ],
-            cursorY1
-        );
-
-        streamPag1 += `0.96 0.97 0.99 rg\n`;
-        streamPag1 += `40 ${cursorY1 - 30} 532 30 re\nf\n`;
-        streamPag1 += `0.82 0.85 0.90 RG\n0.7 w\n40 ${cursorY1 - 30} 532 30 re\nS\n`;
-        streamPag1 += `0.25 0.30 0.36 rg\n`;
-        streamPag1 += `BT\n/F1 9.5 Tf\n52 ${cursorY1 - 18} Td\n(${window.limpiarTextoPDF('Los soportes visuales de documentos adjuntos se muestran en la Pagina 2.')}) Tj\nET\n`;
-
-        const tarjetasDocumentos = [
-            { titulo: `1. Cedula (${dom.cedulaCompleta})`, img: jpegCedula },
-            { titulo: `2. Licencia (${dom.licencia})`, img: jpegLicencia },
-            { titulo: `3. Carnet Circulacion (${dom.carnetCirculacion})`, img: jpegCarnet },
-            { titulo: `4. RCV (${dom.rcv})`, img: jpegRcv },
-            { titulo: `5. Cert. Medico (${dom.certMedico})`, img: jpegCertMedico }
-        ];
-
-        let streamPag2 = '';
-        streamPag2 += `${pr} ${pg} ${pb} rg\n`;
-        streamPag2 += `40 722 532 48 re\nf\n`;
-        streamPag2 += `1 1 1 rg\n`;
-        streamPag2 += `BT\n/F1 14 Tf\n54 746 Td\n(${window.limpiarTextoPDF('4. SOPORTES VISUALES — ' + dom.nombre)}) Tj\nET\n`;
-        streamPag2 += `BT\n/F1 9 Tf\n54 730 Td\n(${window.limpiarTextoPDF('Documentos adjuntos del expediente (' + dom.cedulaCompleta + ')')}) Tj\nET\n`;
-
-        const anchoCaja = 256;
-        const altoCaja = 175;
-        const altoCabeceraDoc = 20;
-        const margenIzq = 40;
-        const separacionX = 276;
-        const inicioY = 505;
-        const pasoY = 212;
-
-        const listaObjetosImagen = [];
-        let recursosXObject = '';
-
-        tarjetasDocumentos.forEach(function (doc, idx) {
-            const col = idx % 2;
-            const fila = Math.floor(idx / 2);
-            const x = margenIzq + col * separacionX;
-            const y = inicioY - fila * pasoY;
-
-            streamPag2 += `0.99 0.99 1.00 rg\n`;
-            streamPag2 += `${x} ${y} ${anchoCaja} ${altoCaja + altoCabeceraDoc} re\nf\n`;
-
-            streamPag2 += `${sr} ${sg} ${sb} rg\n`;
-            streamPag2 += `${x} ${y + altoCaja} ${anchoCaja} ${altoCabeceraDoc} re\nf\n`;
-
-            streamPag2 += `0.76 0.81 0.88 RG\n0.8 w\n${x} ${y} ${anchoCaja} ${altoCaja + altoCabeceraDoc} re\nS\n`;
-            streamPag2 += `${x} ${y + altoCaja} m\n${x + anchoCaja} ${y + altoCaja} l\nS\n`;
-
-            streamPag2 += `${pr} ${pg} ${pb} rg\n`;
-            streamPag2 += `BT\n/F1 9 Tf\n${x + 8} ${y + altoCaja + 6} Td\n(${window.limpiarTextoPDF(doc.titulo)}) Tj\nET\n`;
-
-            if (doc.img) {
-                const nombreRecurso = `Im${listaObjetosImagen.length + 1}`;
-                listaObjetosImagen.push({
-                    nombre: nombreRecurso,
-                    data: doc.img
-                });
-
-                const pad = 8;
-                const maxW = anchoCaja - pad * 2;
-                const maxH = altoCaja - pad * 2;
-                const escala = Math.min(maxW / doc.img.width, maxH / doc.img.height);
-                const drawW = (doc.img.width * escala).toFixed(2);
-                const drawH = (doc.img.height * escala).toFixed(2);
-                const drawX = (x + (anchoCaja - drawW) / 2).toFixed(2);
-                const drawY = (y + (altoCaja - drawH) / 2).toFixed(2);
-
-                streamPag2 += `q\n${drawW} 0 0 ${drawH} ${drawX} ${drawY} cm\n/${nombreRecurso} Do\nQ\n`;
-            } else {
-                streamPag2 += `0.48 0.52 0.58 rg\n`;
-                streamPag2 += `BT\n/F1 9.5 Tf\n${x + 76} ${y + altoCaja / 2 - 3} Td\n(Imagen no adjuntada) Tj\nET\n`;
-            }
-        });
-
-        const partesBinarias = [];
-        const offsets = [0];
-        let byteActual = 0;
-
-        function agregarTexto(str) {
-            const bytes = textoABytes(str);
-            partesBinarias.push(bytes);
-            byteActual += bytes.length;
-        }
-
-        function iniciarObjeto(numObj) {
-            offsets[numObj] = byteActual;
-            agregarTexto(`${numObj} 0 obj\n`);
-        }
-
-        function finalizarObjeto() {
-            agregarTexto('endobj\n');
-        }
-
-        listaObjetosImagen.forEach(function (item, i) {
-            const objIdImg = 8 + i;
-            recursosXObject += `/${item.nombre} ${objIdImg} 0 R `;
-        });
-
-        agregarTexto('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-
-        iniciarObjeto(1);
-        agregarTexto('<< /Type /Catalog /Pages 2 0 R >>\n');
-        finalizarObjeto();
-
-        iniciarObjeto(2);
-        agregarTexto('<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\n');
-        finalizarObjeto();
-
-        iniciarObjeto(3);
-        agregarTexto('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>\n');
-        finalizarObjeto();
-
-        iniciarObjeto(4);
-        const dictXObject = recursosXObject ? `/XObject << ${recursosXObject}>>` : '';
-        agregarTexto(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> ${dictXObject} >> >>\n`);
-        finalizarObjeto();
-
-        const bytesStream1 = textoABytes(streamPag1);
-        iniciarObjeto(5);
-        agregarTexto(`<< /Length ${bytesStream1.length} >>\nstream\n`);
-        partesBinarias.push(bytesStream1);
-        byteActual += bytesStream1.length;
-        agregarTexto('\nendstream\n');
-        finalizarObjeto();
-
-        const bytesStream2 = textoABytes(streamPag2);
-        iniciarObjeto(6);
-        agregarTexto(`<< /Length ${bytesStream2.length} >>\nstream\n`);
-        partesBinarias.push(bytesStream2);
-        byteActual += bytesStream2.length;
-        agregarTexto('\nendstream\n');
-        finalizarObjeto();
-
-        iniciarObjeto(7);
-        agregarTexto('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\n');
-        finalizarObjeto();
-
-        listaObjetosImagen.forEach(function (item, i) {
-            const objIdImg = 8 + i;
-            iniciarObjeto(objIdImg);
-            agregarTexto(
-                `<< /Type /XObject /Subtype /Image /Width ${item.data.width} /Height ${item.data.height} ` +
-                    `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${item.data.bytes.length} >>\nstream\n`
-            );
-            partesBinarias.push(item.data.bytes);
-            byteActual += item.data.bytes.length;
-            agregarTexto('\nendstream\n');
-            finalizarObjeto();
-        });
-
-        const posXref = byteActual;
-        const totalObjetos = 8 + listaObjetosImagen.length;
-        agregarTexto(`xref\n0 ${totalObjetos}\n`);
-        agregarTexto('0000000000 65535 f \n');
-        for (let i = 1; i < totalObjetos; i++) {
-            agregarTexto(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-        }
-
-        agregarTexto(
-            'trailer\n' +
-                `<< /Size ${totalObjetos} /Root 1 0 R >>\n` +
-                'startxref\n' +
-                `${posXref}\n` +
-                '%%EOF'
-        );
-
-        const pdfBinarioFinal = concatenarBytes(partesBinarias);
-        const blobPDF = new Blob([pdfBinarioFinal], { type: 'application/pdf' });
-        dispararDescargaBlobPDF(blobPDF, `expediente_${window.limpiarNombreArchivo(dom.nombre)}.pdf`);
+  if (esSede) { // Datos estandarizados para retiro en tienda
+    return {
+      nombre: 'Retiro en Sede',
+      cedula: 'N/A',
+      telefono: 'Tienda',
+      vehiculo: 'Entrega en Sede',
+      esSede: true
     };
+  }
 
-    function construirPDFVisual(config) {
-        const [pr, pg, pb] = config.colorPrimarioRGB;
-        const [sr, sg, sb] = config.colorSuaveRGB;
-        const tasa = Number(config.tasaBCV || 0);
+  const listaDom = Array.isArray(window.domiciliarios) // Busca ficha completa del domiciliario si existe
+    ? window.domiciliarios
+    : (JSON.parse(localStorage.getItem('app_domiciliarios')) || []);
+  const domFicha = listaDom.find(d => String(d.id) === String(ord?.domiciliarioId));
 
-        let ops = '';
+  return { // Combina datos de la ficha con respaldos de la orden
+    nombre: domFicha?.nombre || ord?.domiciliario?.nombre || ord?.domiciliarioNombre || '-',
+    cedula: domFicha?.cedulaCompleta || domFicha?.cedula || ord?.domiciliario?.cedula || '-',
+    telefono: domFicha?.telefono || ord?.domiciliario?.telefono || '-',
+    vehiculo: domFicha?.vehiculo || ord?.domiciliario?.vehiculo || '-',
+    esSede: false
+  };
+}
 
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `40 712 532 58 re\nf\n`;
+// ============================================================================
+// 1. ETIQUETA / GUÍA ORDENADA PARA PEGAR EN EL PAQUETE (105mm x 148mm)
+// Orden lógico de lectura en ruta:
+// A) Encabezado: Logo + Código de barras/N° Guía + SKUs/IDs del paquete
+// B) Remitente y Modalidad/Domiciliario
+// C) Destinatario (Nombre, C.I., Teléfono y Dirección de entrega)
+// D) Contenido (ítems y cantidades) + Monto a Recaudar (USD y ref. Bs.)
+// E) Observaciones / Estado y pie de marca
+// ============================================================================
+window.descargarPDFGuiaPaquete = function (idOrden) { // Genera etiqueta imprimible ordenada de guía
+  const ord = obtenerOrdenPorId(idOrden); // Busca la orden solicitada
+  if (!ord) { // Valida existencia de la orden
+    alert('No se encontró la orden para generar la guía del paquete.');
+    return;
+  }
 
-        ops += `1 1 1 rg\n`;
-        ops += `BT\n/F2 15 Tf\n54 742 Td\n(${window.limpiarTextoPDF(config.titulo)}) Tj\nET\n`;
-        ops += `BT\n/F1 9.5 Tf\n54 723 Td\n(${window.limpiarTextoPDF(config.subtitulo)}) Tj\nET\n`;
+  const logoURL = obtenerLogoAppURL(); // Ruta del logo NexStock
+  const numeroOrden = escaparHTMLSeguro(ord.codigo || 'ORD-000'); // Código visible de la orden
+  const cliente = obtenerDatosClienteOrden(ord); // Datos normalizados del cliente
+  const asignacion = obtenerAsignacionOrden(ord); // Datos normalizados del repartidor o sede
 
-        let yCursor = 692;
+  const idsUnicos = Array.from(new Set( // Extrae códigos de producto únicos sin repetir
+    (ord.items || [])
+      .map(it => String(it.codigoId || '').trim())
+      .filter(Boolean)
+  ));
 
-        (config.bloques || []).forEach(function (bloque) {
-            const lineas = bloque.lineas || [];
-            const altoCaja = 24 + lineas.length * 14;
-            const yCaja = yCursor - altoCaja;
+  const bloqueIdsEsquina = idsUnicos.length > 0 // Formatea bloque superior derecho con IDs de producto
+    ? idsUnicos.map(id => `<div>${escaparHTMLSeguro(id)}</div>`).join('')
+    : '<div>SIN-ID</div>';
 
-            ops += `${sr} ${sg} ${sb} rg\n`;
-            ops += `40 ${yCaja} 532 ${altoCaja} re\nf\n`;
-            ops += `0.78 0.82 0.88 RG\n0.8 w\n40 ${yCaja} 532 ${altoCaja} re\nS\n`;
+  const listaContenidoHTML = (ord.items || []).length > 0 // Lista ítems y cantidades del paquete
+    ? (ord.items || []).map(it =>
+        `<div class="item-guia">• ${escaparHTMLSeguro(it.nombre)} (${escaparHTMLSeguro(it.cantidad)})</div>`
+      ).join('')
+    : '<div class="item-guia">• Sin productos registrados</div>';
 
-            ops += `${pr} ${pg} ${pb} rg\n`;
-            ops += `BT\n/F2 10 Tf\n52 ${yCaja + altoCaja - 15} Td\n(${window.limpiarTextoPDF(bloque.titulo)}) Tj\nET\n`;
+  const montoUsdNum = Number(ord.total || 0); // Monto base en USD
+  const montoFormateadoComa = montoUsdNum.toFixed(2).replace('.', ','); // Formato con coma decimal
+  const tasaOrden = Number(ord.tasaDia || ord.tasaAplicada || ord.pago?.tasaAplicada || 0); // Tasa asociada a la orden
+  const refBolivaresTexto = tasaOrden > 0 // Referencia en bolívares si hay tasa válida
+    ? `<div class="ref-bs-guia">Ref: ${(montoUsdNum * tasaOrden).toFixed(2).replace('.', ',')} Bs (${tasaOrden.toFixed(2)} Bs/$)</div>`
+    : '';
 
-            ops += `0.15 0.18 0.22 rg\n`;
-            let yTexto = yCaja + altoCaja - 30;
-            lineas.forEach(function (txt) {
-                ops += `BT\n/F1 9.5 Tf\n52 ${yTexto} Td\n(${window.limpiarTextoPDF(txt)}) Tj\nET\n`;
-                yTexto -= 14;
-            });
+  const textoDomiciliario = asignacion.esSede // Texto de modalidad/domiciliario
+    ? 'Retiro en Sede (Tienda)'
+    : `${escaparHTMLSeguro(asignacion.nombre)} (${escaparHTMLSeguro(asignacion.vehiculo)})${asignacion.telefono && asignacion.telefono !== '-' ? ` — Tel: ${escaparHTMLSeguro(asignacion.telefono)}` : ''}`;
 
-            yCursor = yCaja - 12;
-        });
+  const metodoPagoOrden = ord.metodoPago || ord.pago?.metodoPago || ''; // Método de pago si fue entregada
+  const partesObservacion = [`Estado: ${ord.estado || 'En Ruta'}`];
+  if (ord.fecha) partesObservacion.push(`Fecha: ${ord.fecha}`);
+  if (metodoPagoOrden) partesObservacion.push(`Pago: ${metodoPagoOrden}`);
+  if (ord.motivoCancelacion) partesObservacion.push(`Motivo: ${ord.motivoCancelacion}`);
+  const textoObservaciones = partesObservacion.join(' | ');
 
-        const altoEncabezadoTabla = 22;
-        const yCabecera = yCursor - altoEncabezadoTabla;
-
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `40 ${yCabecera} 532 ${altoEncabezadoTabla} re\nf\n`;
-
-        ops += `1 1 1 rg\n`;
-        ops += `BT\n/F2 9.5 Tf\n48 ${yCabecera + 7} Td\n(COD) Tj\nET\n`;
-        ops += `BT\n/F2 9.5 Tf\n105 ${yCabecera + 7} Td\n(PRODUCTO) Tj\nET\n`;
-        ops += `BT\n/F2 9.5 Tf\n355 ${yCabecera + 7} Td\n(CANT.) Tj\nET\n`;
-        ops += `BT\n/F2 9.5 Tf\n400 ${yCabecera + 7} Td\n(P. UNIT.) Tj\nET\n`;
-        ops += `BT\n/F2 9.5 Tf\n485 ${yCabecera + 7} Td\n(SUBTOTAL) Tj\nET\n`;
-
-        const altoFila = tasa > 0 ? 26 : 20;
-        let yFila = yCabecera - altoFila;
-
-        (config.items || []).forEach(function (item, idx) {
-            if (yFila < 145) return;
-
-            if (idx % 2 === 1) {
-                ops += `0.96 0.97 0.99 rg\n`;
-                ops += `40 ${yFila} 532 ${altoFila} re\nf\n`;
-            }
-
-            ops += `0.86 0.88 0.91 RG\n0.5 w\n40 ${yFila} m\n572 ${yFila} l\nS\n`;
-
-            const nombreCorto = String(item.nombre || '').slice(0, 40);
-            const precioUSD = Number(item.precioUnitario || 0);
-            const subtotalUSD = Number(item.subtotal || 0);
-
-            const precioFmt = `$${precioUSD.toFixed(2)}`;
-            const subtotalFmt = `$${subtotalUSD.toFixed(2)}`;
-
-            const precioBsFmt = tasa > 0 ? formatearBolivaresPDF(precioUSD * tasa) : '';
-            const subtotalBsFmt = tasa > 0 ? formatearBolivaresPDF(subtotalUSD * tasa) : '';
-
-            const yLinea1 = tasa > 0 ? yFila + 14 : yFila + 6;
-            const yLinea2 = yFila + 4;
-
-            ops += `0.15 0.18 0.22 rg\n`;
-            ops += `BT\n/F1 9 Tf\n48 ${yLinea1} Td\n(${window.limpiarTextoPDF(item.codigoId)}) Tj\nET\n`;
-            ops += `BT\n/F1 9 Tf\n105 ${yLinea1} Td\n(${window.limpiarTextoPDF(nombreCorto)}) Tj\nET\n`;
-            ops += `BT\n/F1 9 Tf\n362 ${yLinea1} Td\n(${window.limpiarTextoPDF(item.cantidad)}) Tj\nET\n`;
-            ops += `BT\n/F1 8.5 Tf\n400 ${yLinea1} Td\n(${window.limpiarTextoPDF(precioFmt)}) Tj\nET\n`;
-            ops += `BT\n/F2 8.5 Tf\n485 ${yLinea1} Td\n(${window.limpiarTextoPDF(subtotalFmt)}) Tj\nET\n`;
-
-            if (tasa > 0) {
-                ops += `0.38 0.42 0.48 rg\n`;
-                ops += `BT\n/F1 7.5 Tf\n400 ${yLinea2} Td\n(${window.limpiarTextoPDF(precioBsFmt)}) Tj\nET\n`;
-                ops += `BT\n/F1 7.5 Tf\n485 ${yLinea2} Td\n(${window.limpiarTextoPDF(subtotalBsFmt)}) Tj\nET\n`;
-            }
-
-            yFila -= altoFila;
-        });
-
-        const altoCajaTotal = config.totalBsTexto ? 42 : 28;
-        const yTotal = yFila - (altoCajaTotal - 10);
-
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `300 ${yTotal} 272 ${altoCajaTotal} re\nf\n`;
-
-        ops += `1 1 1 rg\n`;
-        if (config.totalBsTexto) {
-            ops += `BT\n/F2 10.5 Tf\n312 ${yTotal + 24} Td\n(${window.limpiarTextoPDF(config.totalEtiqueta)}: ${window.limpiarTextoPDF(config.totalValor)}) Tj\nET\n`;
-            ops += `BT\n/F2 9.5 Tf\n312 ${yTotal + 9} Td\n(En Bolivares: ${window.limpiarTextoPDF(config.totalBsTexto)}) Tj\nET\n`;
-        } else {
-            ops += `BT\n/F2 11 Tf\n312 ${yTotal + 9} Td\n(${window.limpiarTextoPDF(config.totalEtiqueta)}: ${window.limpiarTextoPDF(config.totalValor)}) Tj\nET\n`;
-        }
-
-        let yPie = yTotal - 26;
-        if (config.detallePagoTexto) {
-            ops += `0.15 0.18 0.22 rg\n`;
-            ops += `BT\n/F2 9.5 Tf\n45 ${yPie} Td\n(${window.limpiarTextoPDF(config.detallePagoTexto)}) Tj\nET\n`;
-            yPie -= 20;
-        }
-
-        if (config.firmas) {
-            ops += `0.35 0.38 0.42 rg\n`;
-            ops += `BT\n/F1 9.5 Tf\n45 ${yPie} Td\n(Firma Domiciliario: _________________________) Tj\nET\n`;
-            ops += `BT\n/F1 9.5 Tf\n315 ${yPie} Td\n(Recibe Conforme: _________________________) Tj\nET\n`;
-            yPie -= 22;
-        }
-
-        if (config.pieNota) {
-            ops += `0.30 0.35 0.40 rg\n`;
-            ops += `BT\n/F2 9.5 Tf\n45 ${yPie} Td\n(${window.limpiarTextoPDF(config.pieNota)}) Tj\nET\n`;
-        }
-
-        const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
-        const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
-        const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n';
-        const obj4 = `4 0 obj\n<< /Length ${ops.length} >>\nstream\n${ops}endstream\nendobj\n`;
-        const obj5 = '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
-        const obj6 = '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n';
-
-        const cabecera = '%PDF-1.4\n';
-        const pos1 = cabecera.length;
-        const pos2 = pos1 + obj1.length;
-        const pos3 = pos2 + obj2.length;
-        const pos4 = pos3 + obj3.length;
-        const pos5 = pos4 + obj4.length;
-        const pos6 = pos5 + obj5.length;
-        const posXref = pos6 + obj6.length;
-
-        const pad10 = (n) => String(n).padStart(10, '0');
-
-        const xref =
-            'xref\n' +
-            '0 7\n' +
-            '0000000000 65535 f \n' +
-            `${pad10(pos1)} 00000 n \n` +
-            `${pad10(pos2)} 00000 n \n` +
-            `${pad10(pos3)} 00000 n \n` +
-            `${pad10(pos4)} 00000 n \n` +
-            `${pad10(pos5)} 00000 n \n` +
-            `${pad10(pos6)} 00000 n \n`;
-
-        const trailer =
-            'trailer\n' +
-            '<< /Size 7 /Root 1 0 R >>\n' +
-            'startxref\n' +
-            `${posXref}\n` +
-            '%%EOF';
-
-        const pdfFinal = cabecera + obj1 + obj2 + obj3 + obj4 + obj5 + obj6 + xref + trailer;
-        return new Blob([pdfFinal], { type: 'application/pdf' });
+  const estiloGuia = `
+    @page { size: 105mm 148mm; margin: 4mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000;
+      margin: 0;
+      padding: 8px;
+      background: #f4f4f4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
+    .barra-no-imprimir {
+      width: 100%;
+      max-width: 390px;
+      background: #1e1e2f;
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .btn-print {
+      background: #198754;
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .etiqueta-guia {
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      border: 2px solid #000;
+      padding: 0;
+    }
+    .fila-superior {
+      display: grid;
+      grid-template-columns: 92px 1fr 84px;
+      align-items: center;
+      border-bottom: 2px solid #000;
+      min-height: 92px;
+    }
+    .celda-logo {
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1.5px solid #000;
+      height: 100%;
+    }
+    .celda-logo img {
+      max-width: 78px;
+      max-height: 78px;
+      object-fit: contain;
+    }
+    .celda-barcode {
+      padding: 6px 10px;
+      text-align: center;
+    }
+    .titulo-guia-n {
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 3px;
+    }
+    .codigo-debajo-barras {
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+    .celda-id-producto {
+      padding: 6px;
+      text-align: right;
+      font-weight: bold;
+      font-size: 13px;
+      line-height: 1.25;
+      border-left: 1.5px solid #000;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      word-break: break-word;
+    }
+    .fila-logistica-superior {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      border-bottom: 1.5px solid #000;
+    }
+    .col-remitente {
+      padding: 6px 9px;
+      border-right: 1.5px solid #000;
+    }
+    .col-domiciliario {
+      padding: 6px 9px;
+    }
+    .seccion-guia {
+      border-bottom: 1.5px solid #000;
+      padding: 6px 9px;
+    }
+    .etiqueta-campo {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #222;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 2px;
+    }
+    .valor-campo {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+    .destinatario-nombre {
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .destinatario-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      margin-top: 2px;
+      font-weight: bold;
+    }
+    .fila-contenido-recaudar {
+      display: grid;
+      grid-template-columns: 1fr 130px;
+      border-bottom: 1.5px solid #000;
+    }
+    .col-contenido {
+      padding: 6px 9px;
+      border-right: 1.5px solid #000;
+    }
+    .item-guia {
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+    .col-recaudar {
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: right;
+    }
+    .monto-recaudar {
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+    .ref-bs-guia {
+      font-size: 11px;
+      line-height: 1.25;
+      margin-top: 4px;
+      color: #222;
+    }
+    .pie-guia {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: bold;
+      padding: 5px 6px;
+      letter-spacing: 0.3px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .barra-no-imprimir { display: none; }
+      .etiqueta-guia { max-width: 100%; }
+    }
+  `; // Estilos ordenados de etiqueta 105mm x 148mm
 
-    window.descargarPDFRelacionDespacho = function (idOrden) {
-        if (!Array.isArray(window.ordenes)) return;
-        const orden = window.ordenes.find((o) => String(o.id) === String(idOrden));
-        if (!orden) return;
+  const htmlGuia = `
+    <div class="etiqueta-guia">
+      <div class="fila-superior">
+        <div class="celda-logo">
+          <img src="${logoURL}" alt="Logo NexStock">
+        </div>
 
-        const telefonoCliente = orden.cliente?.telefono || '-';
-        const tasaOrden = obtenerTasaReferenciaOrden(orden);
-        const totalUSD = Number(orden.total || 0);
-        const totalBsTexto = tasaOrden > 0 ? formatearBolivaresPDF(totalUSD * tasaOrden) : '';
-        const textoTasa = tasaOrden > 0 ? `  |  Tasa del dia: ${tasaOrden.toFixed(2)} Bs./$` : '';
-        const metodoMostrar = orden.pago?.metodoPago || orden.metodoPago || 'Por definir en entrega';
-        const vueltoInfo =
-            orden.vueltoTexto && orden.vueltoTexto !== 'No especificado'
-                ? `  |  Vuelto: ${orden.vueltoTexto}`
-                : '';
+        <div class="celda-barcode">
+          <div class="titulo-guia-n">Guía N°</div>
+          ${generarSVGBarcodeSimple(ord.codigo)}
+          <div class="codigo-debajo-barras">${numeroOrden}</div>
+        </div>
 
-        const blobPDF = construirPDFVisual({
-            titulo: `RELACION DE DESPACHO — ${orden.codigo}`,
-            subtitulo: `Estado: ${orden.estado || 'En Ruta'}  |  Emitida: ${orden.fecha}${textoTasa}`,
-            colorPrimarioRGB: [0.09, 0.27, 0.53],
-            colorSuaveRGB: [0.94, 0.97, 1.0],
-            bloques: [
-                {
-                    titulo: 'DATOS DEL CLIENTE',
-                    lineas: [
-                        `Nombre: ${orden.cliente?.nombre || '-'}   |   Cedula: ${orden.cliente?.cedula || '-'}`,
-                        `Telefono: ${telefonoCliente}`,
-                        `Direccion: ${orden.cliente?.ubicacion || '-'}`
-                    ]
-                },
-                {
-                    titulo: 'DOMICILIARIO ASIGNADO',
-                    lineas: [
-                        `Nombre: ${orden.domiciliario?.nombre || '-'}   |   Cedula: ${orden.domiciliario?.cedula || '-'}`,
-                        `Telefono: ${orden.domiciliario?.telefono || '-'}   |   Vehiculo: ${orden.domiciliario?.vehiculo || '-'}`
-                    ]
-                }
-            ],
-            items: orden.items || [],
-            totalEtiqueta: 'TOTAL ORDEN',
-            totalValor: `$${totalUSD.toFixed(2)}`,
-            tasaBCV: tasaOrden,
-            totalBsTexto: totalBsTexto,
-            detallePagoTexto: `Metodo de pago: ${metodoMostrar}${vueltoInfo}`,
-            firmas: true,
-            pieNota: 'Documento interno de despacho — NexStock.'
-        });
+        <div class="celda-id-producto">
+          ${bloqueIdsEsquina}
+        </div>
+      </div>
 
-        dispararDescargaBlobPDF(blobPDF, `relacion_despacho_${window.limpiarNombreArchivo(orden.codigo)}.pdf`);
-    };
+      <div class="fila-logistica-superior">
+        <div class="col-remitente">
+          <div class="etiqueta-campo">Remitente</div>
+          <div class="valor-campo">NexStock — Gestión Local</div>
+        </div>
 
-    window.descargarPDFCliente = function (idOrden) {
-        if (!Array.isArray(window.ordenes)) return;
-        const orden = window.ordenes.find((o) => String(o.id) === String(idOrden));
-        if (!orden) return;
+        <div class="col-domiciliario">
+          <div class="etiqueta-campo">Despacho / Domiciliario</div>
+          <div class="valor-campo">${textoDomiciliario}</div>
+        </div>
+      </div>
 
-        const tasaOrden = obtenerTasaReferenciaOrden(orden);
-        const totalUSD = Number(orden.total || 0);
-        const totalBsTexto = tasaOrden > 0 ? formatearBolivaresPDF(totalUSD * tasaOrden) : '';
-        const textoTasa = tasaOrden > 0 ? `  |  Tasa aplicada: ${tasaOrden.toFixed(2)} Bs./$` : '';
-        const metodoMostrar = orden.pago?.metodoPago || orden.metodoPago || 'Por definir en entrega';
-        const vueltoInfo =
-            orden.vueltoTexto && orden.vueltoTexto !== 'No especificado'
-                ? `  |  Vuelto: ${orden.vueltoTexto}`
-                : '';
+      <div class="seccion-guia">
+        <div class="etiqueta-campo">Destinatario</div>
+        <div class="destinatario-nombre">${escaparHTMLSeguro(cliente.nombre)}</div>
+        <div class="destinatario-meta">
+          <span>C.I.: ${escaparHTMLSeguro(cliente.cedula)}</span>
+          <span>Tel: ${escaparHTMLSeguro(cliente.telefono)}</span>
+        </div>
+      </div>
 
-        const blobPDF = construirPDFVisual({
-            titulo: `COMPROBANTE DE COMPRA — ${orden.codigo}`,
-            subtitulo: `Fecha: ${orden.fecha}${textoTasa}`,
-            colorPrimarioRGB: [0.11, 0.48, 0.27],
-            colorSuaveRGB: [0.93, 0.98, 0.95],
-            bloques: [
-                {
-                    titulo: 'INFORMACION DEL CLIENTE',
-                    lineas: [
-                        `Cliente: ${orden.cliente?.nombre || '-'}`,
-                        `Cedula: ${orden.cliente?.cedula || '-'}`
-                    ]
-                }
-            ],
-            items: orden.items || [],
-            totalEtiqueta: 'TOTAL A PAGAR',
-            totalValor: `$${totalUSD.toFixed(2)}`,
-            tasaBCV: tasaOrden,
-            totalBsTexto: totalBsTexto,
-            detallePagoTexto: `Pago: ${metodoMostrar}${vueltoInfo}`,
-            firmas: false,
-            pieNota: 'Gracias por su compra en NexStock! Conserve este comprobante para cualquier consulta.'
-        });
+      <div class="seccion-guia">
+        <div class="etiqueta-campo">Dirección de Entrega</div>
+        <div class="valor-campo">${escaparHTMLSeguro(cliente.ubicacion)}</div>
+      </div>
 
-        dispararDescargaBlobPDF(blobPDF, `factura_cliente_${window.limpiarNombreArchivo(orden.codigo)}.pdf`);
-    };
+      <div class="fila-contenido-recaudar">
+        <div class="col-contenido">
+          <div class="etiqueta-campo">Contenido del Paquete</div>
+          ${listaContenidoHTML}
+        </div>
+        <div class="col-recaudar">
+          <div class="etiqueta-campo">A Recaudar</div>
+          <div>
+            <div class="monto-recaudar">(USD) ${montoFormateadoComa}</div>
+            ${refBolivaresTexto}
+          </div>
+        </div>
+      </div>
 
-    window.descargarPDFInventario = function (listaProductos, filtros) {
-        const itemsInv = Array.isArray(listaProductos) ? listaProductos : [];
-        if (itemsInv.length === 0) return;
+      <div class="seccion-guia">
+        <div class="etiqueta-campo">Control y Observaciones</div>
+        <div class="valor-campo" style="font-size:12px;">${escaparHTMLSeguro(textoObservaciones)}</div>
+      </div>
 
-        const [pr, pg, pb] = [0.09, 0.27, 0.53];
-        const [sr, sg, sb] = [0.94, 0.97, 1.0];
-        const fechaReporte = new Date().toLocaleString();
+      <div class="pie-guia">
+        Nexstock todos los derechos reservados
+      </div>
+    </div>
+  `; // Estructura HTML ordenada de la guía
 
-        const estadoFiltro = filtros?.estado || 'todos';
-        const etiquetaEstado =
-            estadoFiltro === 'disponibles'
-                ? 'Solo disponibles'
-                : estadoFiltro === 'agotados'
-                ? 'Solo agotados'
-                : 'Todos los productos';
-        const textoBusqueda = filtros?.busqueda ? ` | Busqueda: "${filtros.busqueda}"` : '';
+  abrirVentanaImpresionPDF(`Guia_Paquete_${ord.codigo || 'Orden'}`, htmlGuia, estiloGuia); // Abre ventana para guardar/imprimir PDF
+};
 
-        let totalUnidades = 0;
-        let valorTotalInventario = 0;
-        itemsInv.forEach(function (p) {
-            const cant = Number(p.stock || 0);
-            const precio = Number(p.precio || 0);
-            totalUnidades += cant;
-            valorTotalInventario += cant * precio;
-        });
+// ============================================================================
+// 2. PDF EXPEDIENTE DE DOMICILIARIO CON FOTOS DE DOCUMENTOS
+// ============================================================================
+window.descargarPDFDomiciliario = function (idDomiciliario) { // Genera ficha A4 del domiciliario
+  const listaDomiciliarios = Array.isArray(window.domiciliarios) // Usa arreglo global si está disponible
+    ? window.domiciliarios
+    : (JSON.parse(localStorage.getItem('app_domiciliarios')) || []); // Si no, lee localStorage
+  const dom = listaDomiciliarios.find(d => String(d.id) === String(idDomiciliario)); // Busca domiciliario por ID
 
-        let ops = '';
+  if (!dom) { // Valida existencia
+    alert('No se encontró el domiciliario para exportar.');
+    return;
+  }
 
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `40 712 532 58 re\nf\n`;
-        ops += `1 1 1 rg\n`;
-        ops += `BT\n/F2 15 Tf\n54 742 Td\n(${window.limpiarTextoPDF('REPORTE DE INVENTARIO ACTUAL — NEXSTOCK')}) Tj\nET\n`;
-        ops += `BT\n/F1 9.5 Tf\n54 723 Td\n(${window.limpiarTextoPDF('Emitido: ' + fechaReporte + '  |  Filtro: ' + etiquetaEstado + textoBusqueda)}) Tj\nET\n`;
+  const resumenSalud = dom.enfermedadResumen || (
+    dom.tieneEnfermedad === 'Sí'
+      ? `Sí (${dom.detalleEnfermedad || 'No especificado'})`
+      : (dom.tieneEnfermedad || 'No')
+  ); // Construye resumen médico compatible con ambos esquemas
 
-        const altoTarjeta = 48;
-        const yTarjeta = 692 - altoTarjeta;
-        ops += `${sr} ${sg} ${sb} rg\n`;
-        ops += `40 ${yTarjeta} 532 ${altoTarjeta} re\nf\n`;
-        ops += `0.78 0.82 0.88 RG\n0.8 w\n40 ${yTarjeta} 532 ${altoTarjeta} re\nS\n`;
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `BT\n/F2 10 Tf\n52 ${yTarjeta + 33} Td\n(RESUMEN DEL INVENTARIO) Tj\nET\n`;
-        ops += `0.15 0.18 0.22 rg\n`;
-        ops += `BT\n/F1 9.5 Tf\n52 ${yTarjeta + 16} Td\n(${window.limpiarTextoPDF(
-            `Productos listados: ${itemsInv.length}   |   Unidades totales en stock: ${totalUnidades}   |   Valor total estimado: $${valorTotalInventario.toFixed(2)}`
-        )}) Tj\nET\n`;
+  const renderFoto = (titulo, src) => `
+    <div class="caja-foto">
+      <strong>${escaparHTMLSeguro(titulo)}</strong>
+      ${src ? `<br><img src="${src}" alt="${escaparHTMLSeguro(titulo)}">` : `<div class="sin-foto">Sin imagen adjunta</div>`}
+    </div>
+  `; // Renderiza caja con imagen base64 o aviso si no hay foto
 
-        const altoCabecera = 22;
-        const yCabecera = yTarjeta - 12 - altoCabecera;
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `40 ${yCabecera} 532 ${altoCabecera} re\nf\n`;
+  const html = `
+    <div class="encabezado-pdf">
+      <div>
+        <h1>Ficha y Expediente de Domiciliario</h1>
+        <div class="subtitulo-pdf">Emitido el ${new Date().toLocaleString()}</div>
+      </div>
+      <div class="etiqueta-pdf">EXPEDIENTE</div>
+    </div>
 
-        ops += `1 1 1 rg\n`;
-        ops += `BT\n/F2 9 Tf\n48 ${yCabecera + 7} Td\n(COD) Tj\nET\n`;
-        ops += `BT\n/F2 9 Tf\n105 ${yCabecera + 7} Td\n(PRODUCTO) Tj\nET\n`;
-        ops += `BT\n/F2 9 Tf\n270 ${yCabecera + 7} Td\n(PROVEEDOR) Tj\nET\n`;
-        ops += `BT\n/F2 9 Tf\n390 ${yCabecera + 7} Td\n(P. UNIT.) Tj\nET\n`;
-        ops += `BT\n/F2 9 Tf\n450 ${yCabecera + 7} Td\n(STOCK) Tj\nET\n`;
-        ops += `BT\n/F2 9 Tf\n500 ${yCabecera + 7} Td\n(VALOR) Tj\nET\n`;
+    <div class="bloque">
+      <h2>1. Datos Personales y Contacto</h2>
+      <div class="grid-2">
+        <div class="dato"><strong>Nombre completo:</strong> ${escaparHTMLSeguro(dom.nombre)}</div>
+        <div class="dato"><strong>Cédula / Documento:</strong> ${escaparHTMLSeguro(dom.cedulaCompleta || dom.cedula)}</div>
+        <div class="dato"><strong>Edad:</strong> ${escaparHTMLSeguro(dom.edad)} años</div>
+        <div class="dato"><strong>Teléfono:</strong> ${escaparHTMLSeguro(dom.telefono)}</div>
+        <div class="dato"><strong>Correo electrónico:</strong> ${escaparHTMLSeguro(dom.correo)}</div>
+      </div>
+    </div>
 
-        const altoFila = 20;
-        let yFila = yCabecera - altoFila;
+    <div class="bloque">
+      <h2>2. Vehículo, Documentación y Salud</h2>
+      <div class="grid-2">
+        <div class="dato"><strong>Licencia de conducir:</strong> ${escaparHTMLSeguro(dom.licencia)}</div>
+        <div class="dato"><strong>Vehículo de reparto:</strong> ${escaparHTMLSeguro(dom.vehiculo)}</div>
+        <div class="dato"><strong>Carnet de circulación:</strong> ${escaparHTMLSeguro(dom.carnetCirculacion)}</div>
+        <div class="dato"><strong>RCV vigente:</strong> ${escaparHTMLSeguro(dom.rcv)}</div>
+        <div class="dato"><strong>Condición médica:</strong> ${escaparHTMLSeguro(resumenSalud)}</div>
+        <div class="dato"><strong>Certificado médico:</strong> ${escaparHTMLSeguro(dom.certMedico)}</div>
+      </div>
+    </div>
 
-        itemsInv.forEach(function (prod, idx) {
-            if (yFila < 110) return;
+    <div class="bloque">
+      <h2>3. Soportes Fotográficos Registrados</h2>
+      <div class="grid-fotos">
+        ${renderFoto('Cédula de Identidad', dom.imgCedula || dom.fotoCedula)}
+        ${renderFoto('Licencia de Conducir', dom.imgLicencia || dom.fotoLicencia)}
+        ${renderFoto('Carnet de Circulación', dom.imgCarnetCirculacion || dom.fotoCarnetCirculacion)}
+        ${renderFoto('Póliza / RCV', dom.imgRcv || dom.fotoRcv)}
+        ${renderFoto('Certificado Médico', dom.imgCertMedico || dom.fotoCertMedico)}
+      </div>
+    </div>
 
-            if (idx % 2 === 1) {
-                ops += `0.96 0.97 0.99 rg\n`;
-                ops += `40 ${yFila} 532 ${altoFila} re\nf\n`;
-            }
+    <div class="pie-firmas">
+      <div class="linea-firma">Firma del Domiciliario (${escaparHTMLSeguro(dom.nombre)})</div>
+      <div class="linea-firma">Firma y Sello de Administración</div>
+    </div>
+  `; // HTML completo del expediente
 
-            ops += `0.86 0.88 0.91 RG\n0.5 w\n40 ${yFila} m\n572 ${yFila} l\nS\n`;
+  abrirVentanaImpresionPDF(`Ficha_${dom.nombre || 'Domiciliario'}`, html); // Abre vista para imprimir/guardar PDF
+};
 
-            const cod = String(prod.codigoId || '-').slice(0, 10);
-            const nombre = String(prod.nombre || '-').slice(0, 28);
-            const proveedor = String(prod.proveedor || '-').slice(0, 20);
-            const precio = Number(prod.precio || 0);
-            const stock = Number(prod.stock || 0);
-            const valor = precio * stock;
+// ============================================================================
+// 3. PDF RELACIÓN DE DESPACHO DE ORDEN (INTERNO)
+// ============================================================================
+window.descargarPDFRelacionDespacho = function (idOrden) { // Genera relación de despacho y entrega en A4
+  const ord = obtenerOrdenPorId(idOrden); // Busca orden por ID
+  if (!ord) { // Valida existencia
+    alert('No se encontró la orden para generar el PDF.');
+    return;
+  }
 
-            ops += `0.15 0.18 0.22 rg\n`;
-            ops += `BT\n/F1 8.5 Tf\n48 ${yFila + 6} Td\n(${window.limpiarTextoPDF(cod)}) Tj\nET\n`;
-            ops += `BT\n/F1 8.5 Tf\n105 ${yFila + 6} Td\n(${window.limpiarTextoPDF(nombre)}) Tj\nET\n`;
-            ops += `BT\n/F1 8.5 Tf\n270 ${yFila + 6} Td\n(${window.limpiarTextoPDF(proveedor)}) Tj\nET\n`;
-            ops += `BT\n/F1 8.5 Tf\n390 ${yFila + 6} Td\n($${precio.toFixed(2)}) Tj\nET\n`;
-            ops += `BT\n/F2 8.5 Tf\n455 ${yFila + 6} Td\n(${stock}) Tj\nET\n`;
-            ops += `BT\n/F2 8.5 Tf\n500 ${yFila + 6} Td\n($${valor.toFixed(2)}) Tj\nET\n`;
+  const cliente = obtenerDatosClienteOrden(ord); // Datos normalizados del cliente
+  const asignacion = obtenerAsignacionOrden(ord); // Datos de domiciliario o sede
+  const filasItems = (ord.items || []).map(it => {
+    const subtotal = Number(it.subtotal ?? (Number(it.cantidad || 0) * Number(it.precioUnitario || 0)));
+    return `
+      <tr>
+        <td>${escaparHTMLSeguro(it.codigoId)}</td>
+        <td>${escaparHTMLSeguro(it.nombre)}</td>
+        <td>$${Number(it.precioUnitario || 0).toFixed(2)}</td>
+        <td>${escaparHTMLSeguro(it.cantidad)}</td>
+        <td><strong>$${subtotal.toFixed(2)}</strong></td>
+      </tr>
+    `;
+  }).join(''); // Filas de productos en la orden
 
-            yFila -= altoFila;
-        });
+  const html = `
+    <div class="encabezado-pdf">
+      <div>
+        <h1>Relación de Despacho y Entrega</h1>
+        <div class="subtitulo-pdf">Fecha de emisión: ${escaparHTMLSeguro(ord.fecha)}</div>
+      </div>
+      <div class="etiqueta-pdf">${escaparHTMLSeguro(ord.codigo)}</div>
+    </div>
 
-        const altoTotal = 28;
-        const yTotal = yFila - 18;
-        ops += `${pr} ${pg} ${pb} rg\n`;
-        ops += `300 ${yTotal} 272 ${altoTotal} re\nf\n`;
-        ops += `1 1 1 rg\n`;
-        ops += `BT\n/F2 10.5 Tf\n312 ${yTotal + 9} Td\n(VALOR TOTAL INVENTARIO: $${valorTotalInventario.toFixed(2)}) Tj\nET\n`;
+    <div class="bloque">
+      <h2>1. Datos del Cliente Destinatario</h2>
+      <div class="grid-2">
+        <div class="dato"><strong>Cliente:</strong> ${escaparHTMLSeguro(cliente.nombre)}</div>
+        <div class="dato"><strong>Cédula:</strong> ${escaparHTMLSeguro(cliente.cedula)}</div>
+        <div class="dato"><strong>Teléfono:</strong> ${escaparHTMLSeguro(cliente.telefono)}</div>
+        <div class="dato"><strong>Dirección de entrega:</strong> ${escaparHTMLSeguro(cliente.ubicacion)}</div>
+      </div>
+    </div>
 
-        ops += `0.30 0.35 0.40 rg\n`;
-        ops += `BT\n/F2 9 Tf\n45 ${yTotal - 22} Td\n(Reporte generado desde el modulo de Inventario — NexStock.) Tj\nET\n`;
+    <div class="bloque">
+      <h2>2. Domiciliario / Modalidad Asignada</h2>
+      <div class="grid-2">
+        <div class="dato"><strong>Responsable:</strong> ${escaparHTMLSeguro(asignacion.nombre)}</div>
+        <div class="dato"><strong>Cédula:</strong> ${escaparHTMLSeguro(asignacion.cedula)}</div>
+        <div class="dato"><strong>Teléfono:</strong> ${escaparHTMLSeguro(asignacion.telefono)}</div>
+        <div class="dato"><strong>Modalidad / Vehículo:</strong> ${escaparHTMLSeguro(asignacion.vehiculo)}</div>
+      </div>
+    </div>
 
-        const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
-        const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
-        const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n';
-        const obj4 = `4 0 obj\n<< /Length ${ops.length} >>\nstream\n${ops}endstream\nendobj\n`;
-        const obj5 = '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
-        const obj6 = '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n';
+    <div class="bloque">
+      <h2>3. Detalle de Productos a Entregar</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Precio Unit.</th>
+            <th>Cantidad</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>${filasItems}</tbody>
+      </table>
+      <div class="total-box">TOTAL A COBRAR / ENTREGAR: $${Number(ord.total || 0).toFixed(2)}</div>
+    </div>
 
-        const cabecera = '%PDF-1.4\n';
-        const pos1 = cabecera.length;
-        const pos2 = pos1 + obj1.length;
-        const pos3 = pos2 + obj2.length;
-        const pos4 = pos3 + obj3.length;
-        const pos5 = pos4 + obj4.length;
-        const pos6 = pos5 + obj5.length;
-        const posXref = pos6 + obj6.length;
+    <div class="pie-firmas">
+      <div class="linea-firma">Entregado por (Despacho / Domiciliario)</div>
+      <div class="linea-firma">Recibido Conforme (Cliente: ${escaparHTMLSeguro(cliente.nombre)})</div>
+    </div>
+  `; // HTML de relación de despacho
 
-        const pad10 = (n) => String(n).padStart(10, '0');
+  abrirVentanaImpresionPDF(`Relacion_Despacho_${ord.codigo || 'Orden'}`, html); // Abre ventana de impresión
+};
 
-        const xref =
-            'xref\n' +
-            '0 7\n' +
-            '0000000000 65535 f \n' +
-            `${pad10(pos1)} 00000 n \n` +
-            `${pad10(pos2)} 00000 n \n` +
-            `${pad10(pos3)} 00000 n \n` +
-            `${pad10(pos4)} 00000 n \n` +
-            `${pad10(pos5)} 00000 n \n` +
-            `${pad10(pos6)} 00000 n \n`;
+// ============================================================================
+// 4. PDF FACTURA / NOTA DE ENTREGA PARA EL CLIENTE
+// ============================================================================
+window.descargarPDFCliente = function (idOrden) { // Genera comprobante/nota de entrega para el cliente
+  const ord = obtenerOrdenPorId(idOrden); // Busca orden por ID
+  if (!ord) { // Valida existencia
+    alert('No se encontró la orden para generar la factura del cliente.');
+    return;
+  }
 
-        const trailer =
-            'trailer\n' +
-            '<< /Size 7 /Root 1 0 R >>\n' +
-            'startxref\n' +
-            `${posXref}\n` +
-            '%%EOF';
+  const cliente = obtenerDatosClienteOrden(ord); // Datos normalizados del cliente
+  const asignacion = obtenerAsignacionOrden(ord); // Datos de modalidad/domiciliario
+  const filasItems = (ord.items || []).map(it => {
+    const subtotal = Number(it.subtotal ?? (Number(it.cantidad || 0) * Number(it.precioUnitario || 0)));
+    return `
+      <tr>
+        <td>${escaparHTMLSeguro(it.codigoId)}</td>
+        <td>${escaparHTMLSeguro(it.nombre)}</td>
+        <td>${escaparHTMLSeguro(it.cantidad)}</td>
+        <td>$${Number(it.precioUnitario || 0).toFixed(2)}</td>
+        <td><strong>$${subtotal.toFixed(2)}</strong></td>
+      </tr>
+    `;
+  }).join(''); // Filas de productos adquiridos
 
-        const pdfFinal = cabecera + obj1 + obj2 + obj3 + obj4 + obj5 + obj6 + xref + trailer;
-        const blobPDF = new Blob([pdfFinal], { type: 'application/pdf' });
-        const fechaArchivo = new Date().toISOString().slice(0, 10);
-        dispararDescargaBlobPDF(blobPDF, `inventario_actual_${fechaArchivo}.pdf`);
-    };
-})();
+  const html = `
+    <div class="encabezado-pdf">
+      <div>
+        <h1>Comprobante de Pedido / Nota de Entrega</h1>
+        <div class="subtitulo-pdf">Fecha: ${escaparHTMLSeguro(ord.fecha)}</div>
+      </div>
+      <div class="etiqueta-pdf">PEDIDO ${escaparHTMLSeguro(ord.codigo)}</div>
+    </div>
+
+    <div class="bloque">
+      <h2>Datos del Cliente</h2>
+      <div class="grid-2">
+        <div class="dato"><strong>Nombre / Razón Social:</strong> ${escaparHTMLSeguro(cliente.nombre)}</div>
+        <div class="dato"><strong>Cédula / RIF:</strong> ${escaparHTMLSeguro(cliente.cedula)}</div>
+        <div class="dato"><strong>Teléfono:</strong> ${escaparHTMLSeguro(cliente.telefono)}</div>
+        <div class="dato"><strong>Dirección:</strong> ${escaparHTMLSeguro(cliente.ubicacion)}</div>
+      </div>
+    </div>
+
+    <div class="bloque">
+      <h2>Productos Adquiridos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Cant.</th>
+            <th>Precio Unit.</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>${filasItems}</tbody>
+      </table>
+      <div class="total-box">TOTAL PAGADO / A PAGAR: $${Number(ord.total || 0).toFixed(2)}</div>
+    </div>
+
+    <p style="font-size:12px;color:#555;margin-top:16px;">
+      Entrega gestionada mediante: <strong>${escaparHTMLSeguro(asignacion.nombre)}</strong> (${escaparHTMLSeguro(asignacion.vehiculo)}).
+      Gracias por su compra.
+    </p>
+  `; // HTML del comprobante del cliente
+
+  abrirVentanaImpresionPDF(`Comprobante_Cliente_${ord.codigo || 'Orden'}`, html); // Abre ventana de impresión
+};
+
+// ============================================================================
+// 5. PDF DE INVENTARIO ACTUAL (FILTRADO O COMPLETO)
+// ============================================================================
+window.descargarPDFInventario = function (productosPasados, filtrosPasados) { // Soporta lista pasada por parámetro o lectura directa
+  let filtrados = [];
+
+  if (Array.isArray(productosPasados)) { // Si inventario.js ya envió los productos filtrados
+    filtrados = productosPasados;
+  } else { // Si se invoca sin argumentos, lee productos y filtros actuales
+    const listaProductos = Array.isArray(window.productos)
+      ? window.productos
+      : (JSON.parse(localStorage.getItem('app_productos')) || []);
+
+    const textoBusqueda = String(
+      filtrosPasados?.busqueda ?? document.getElementById('buscarInvProducto')?.value ?? ''
+    ).trim().toLowerCase();
+    const estadoFiltro = String(
+      filtrosPasados?.estado ?? document.getElementById('filtroInvEstado')?.value ?? 'todos'
+    );
+
+    filtrados = listaProductos.filter(prod => {
+      const stockNum = Number(prod.stock || 0);
+      if (estadoFiltro === 'disponibles' && stockNum <= 0) return false;
+      if (estadoFiltro === 'agotados' && stockNum > 0) return false;
+
+      if (!textoBusqueda) return true;
+      const cadena = `${prod.codigoId} ${prod.nombre} ${prod.proveedor} ${prod.nota || ''} ${prod.notasMalEstado || ''}`.toLowerCase();
+      return cadena.includes(textoBusqueda);
+    });
+  }
+
+  if (filtrados.length === 0) { // Evita generar reporte vacío
+    alert('No hay productos en la vista actual para exportar a PDF.');
+    return;
+  }
+
+  let valorTotalInventario = 0; // Acumula valor monetario del stock listado
+  const filas = filtrados.map(prod => {
+    const precio = Number(prod.precio || 0);
+    const stock = Number(prod.stock || 0);
+    valorTotalInventario += precio * stock;
+    return `
+      <tr>
+        <td>${escaparHTMLSeguro(prod.codigoId)}</td>
+        <td>${escaparHTMLSeguro(prod.nombre)}</td>
+        <td>${escaparHTMLSeguro(prod.proveedor)}</td>
+        <td>$${precio.toFixed(2)}</td>
+        <td><strong>${stock}</strong></td>
+        <td>${escaparHTMLSeguro(prod.nota || '-')}</td>
+        <td>${escaparHTMLSeguro(prod.notasMalEstado || '-')}</td>
+      </tr>
+    `;
+  }).join(''); // Filas de la tabla de inventario
+
+  const html = `
+    <div class="encabezado-pdf">
+      <div>
+        <h1>Reporte de Inventario Actual</h1>
+        <div class="subtitulo-pdf">Generado el ${new Date().toLocaleString()} | Productos listados: ${filtrados.length}</div>
+      </div>
+      <div class="etiqueta-pdf">INVENTARIO</div>
+    </div>
+
+    <div class="bloque">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Producto</th>
+            <th>Proveedor</th>
+            <th>Precio Unit.</th>
+            <th>Stock</th>
+            <th>Nota</th>
+            <th>Mal Estado</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+      <div class="total-box">VALOR TOTAL DEL STOCK LISTADO: $${valorTotalInventario.toFixed(2)}</div>
+    </div>
+  `; // HTML del reporte de inventario
+
+  abrirVentanaImpresionPDF('Reporte_Inventario', html); // Abre ventana de impresión
+};
+
+// ============================================================================
+// 6. ALIAS DE COMPATIBILIDAD PARA LOS BOTONES DE js/ordenes.js
+// ============================================================================
+window.descargarRelacionDespachoPDF = function (ordenesParam) { // Conecta el botón '📋 Relación de Despacho' de ordenes.js
+  const primera = Array.isArray(ordenesParam) ? ordenesParam[0] : ordenesParam;
+  const idObjetivo = typeof primera === 'object' ? primera?.id : primera;
+  if (idObjetivo) {
+    window.descargarPDFRelacionDespacho(idObjetivo);
+  } else {
+    alert('No se pudo identificar la orden para generar la Relación de Despacho.');
+  }
+};
+
+window.descargarFacturaPDF = function (idOrden) { // Conecta el botón '🧾 Factura' de ordenes.js
+  window.descargarPDFCliente(idOrden);
+};
+
+window.descargarGuiaEntregaPDF = function (idOrden) { // Conecta el botón '🚚 Guía' de ordenes.js
+  window.descargarPDFGuiaPaquete(idOrden);
+};

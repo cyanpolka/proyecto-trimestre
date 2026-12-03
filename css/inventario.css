@@ -1,110 +1,138 @@
 /* ============================================================================
-   ARCHIVO DE ESTILOS MODULAR: inventario.css
+   ARCHIVO DE ESTILOS MODULAR: css/inventario.css
    Estilos del submenú lateral, sub-vistas, buscador y filtros de Inventario
    ============================================================================ */
 
-/* Contenedor que agrupa el botón principal "Ver Inventario" y sus subopciones */
 .grupo-menu-inventario {
-    display: flex; /* Apila el botón principal y el submenú en columna */
-    flex-direction: column; /* Orden vertical de arriba hacia abajo */
-    gap: 4px; /* Pequeña separación entre el botón principal y las subopciones */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-/* Botón principal desplegable "Ver Inventario" dentro de la barra lateral */
 .btn-toggle-submenu {
-    width: 100%; /* Ocupa todo el ancho disponible de la barra lateral */
-    text-align: left; /* Alinea el contenido hacia la izquierda */
-    padding: 11px 14px; /* Relleno cómodo igual a los botones laterales */
-    border: none; /* Sin borde exterior */
-    background-color: transparent; /* Fondo transparente sobre el menú oscuro */
-    color: #e2e8f0; /* Color de texto claro */
-    border-radius: 6px; /* Esquinas redondeadas */
-    cursor: pointer; /* Cambia el cursor a manito */
-    font-size: 14px; /* Mismo tamaño de letra que las demás opciones */
-    font-weight: bold; /* Texto en negrita */
-    display: flex; /* Alinea el texto a la izquierda y la flecha a la derecha */
-    justify-content: space-between; /* Separa el título de la flecha */
-    align-items: center; /* Centra verticalmente ambos elementos */
-    box-sizing: border-box; /* Incluye relleno dentro del ancho total */
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-sizing: border-box;
 }
 
-/* Resalta el botón "Ver Inventario" al pasar el mouse por encima */
 .btn-toggle-submenu:hover {
-    background-color: rgba(255, 255, 255, 0.1); /* Aclara suavemente el fondo */
-    color: #ffffff; /* Texto blanco */
+  background-color: #273549;
+  color: #ffffff;
 }
-/* Cajón desplegable de subopciones: oculto por defecto hasta tener la clase .abierto */
+
 .submenu-lateral {
-    display: none; /* Oculto cuando el submenú está cerrado */
-    flex-direction: column; /* Subbotones apilados verticalmente */
-    gap: 4px; /* Espacio entre subbotones */
-    padding-left: 12px; /* Sangría hacia adentro para mostrar que son subopciones */
-    margin-left: 6px; /* Pequeño margen izquierdo */
-    border-left: 2px solid rgba(255, 255, 255, 0.22); /* Línea guía vertical sutil */
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 12px;
+  margin-left: 6px;
+  margin-top: 4px;
+  border-left: 2px solid #06b6d4;
 }
 
-/* Muestra el cajón de subopciones cuando JavaScript le agrega la clase .abierto */
 .submenu-lateral.abierto {
-    display: flex; /* Visible en columna */
+  display: flex;
 }
 
-/* Estilo de cada subbotón dentro del submenú desplegable */
-.btn-subpestana {
-    width: 100%; /* Ocupa todo el ancho disponible del submenú */
-    text-align: left; /* Alinea el texto a la izquierda */
-    padding: 9px 12px; /* Relleno cómodo para clic fácil */
-    border: none; /* Sin borde exterior */
-    background-color: rgba(255, 255, 255, 0.04); /* Fondo ligeramente diferenciado */
-    color: #cbd5e1; /* Gris claro legible sobre fondo oscuro */
-    border-radius: 6px; /* Esquinas redondeadas */
-    cursor: pointer; /* Cambia el cursor a manito al pasar encima */
-    font-size: 13px; /* Tamaño ligeramente menor que el botón principal */
-    font-weight: bold; /* Texto en negrita */
+.btn-subpestana,
+#submenuInventario .submenu-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid #334155;
+  background-color: #0f172a;
+  color: #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-/* Resalta el subbotón al pasar el mouse por encima */
-.btn-subpestana:hover {
-    background-color: rgba(255, 255, 255, 0.12); /* Aclara el fondo */
-    color: #ffffff; /* Texto blanco */
+.btn-subpestana:hover,
+#submenuInventario .submenu-item:hover {
+  background-color: #1e293b;
+  color: #ffffff;
 }
 
-/* Marca el subbotón que corresponde a la sub-vista activa */
-.btn-subpestana.activa {
-    background-color: #007bff; /* Azul principal igual al resto de la app */
-    color: #ffffff; /* Texto blanco */
+.btn-subpestana.activa,
+#submenuInventario .submenu-item.activa {
+  background-color: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
 }
 
-/* Barra horizontal para el buscador, filtro de estado y botón de registrar producto */
 .barra-filtros-inventario {
-    display: flex; /* Coloca buscador, selector y botón en fila */
-    flex-wrap: wrap; /* Baja elementos a la siguiente línea en pantallas estrechas */
-    gap: 10px; /* Separación uniforme entre controles */
-    align-items: flex-end; /* Alinea la base de inputs y botones */
-    background-color: #f8f9fa; /* Fondo gris claro suave */
-    border: 1px solid #dee2e6; /* Borde gris discreto */
-    border-radius: 8px; /* Esquinas redondeadas */
-    padding: 12px; /* Relleno interior */
-    margin-top: 10px; /* Separación respecto al título */
-    margin-bottom: 14px; /* Separación respecto a la tabla de stock */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 10px;
+  margin-bottom: 14px;
 }
 
-/* Columna flexible del buscador de productos */
 .campo-busqueda-inv {
-    flex: 1; /* Crece para aprovechar el espacio disponible */
-    min-width: 220px; /* Ancho mínimo antes de envolver */
+  flex: 1;
+  min-width: 220px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px 12px;
 }
 
-/* Columna compacta para el selector de estado (Todos / Disponibles / Agotados) */
 .campo-filtro-inv {
-    width: 190px; /* Ancho fijo cómodo para ver la etiqueta seleccionada */
+  width: 190px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px 12px;
 }
 
-/* Evita que label e input dentro de la barra de filtros sumen márgenes extra */
 .barra-filtros-inventario label {
-    margin-top: 0; /* Sin margen superior extra */
+  margin-top: 0;
 }
 
 .barra-filtros-inventario input,
 .barra-filtros-inventario select {
-    margin-top: 4px; /* Separación corta entre etiqueta y campo */
+  margin-top: 4px;
+}
+
+#vistaInvEditor .btn-primario {
+  padding: 9px 14px;
+  background-color: #4f46e5;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#vistaInvEditor .btn-primario:hover {
+  background-color: #4338ca;
+}
+
+#vistaInvEditor .contenido-vista-mov:not(.activa) {
+  display: none !important;
+}
+
+#vistaInvEditor .contenido-vista-mov.activa {
+  display: block !important;
 }
